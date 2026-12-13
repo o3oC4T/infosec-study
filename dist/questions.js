@@ -1,5 +1,5 @@
-import {midterm} from './term.js';
-import {bank} from './semester-questions.js';
+import {midterm,previous,current} from './term.js';
+const {bank}=previous ? await import('./previous/semester-questions.js') : await import('./semester-questions.js');
 import {lessons,blueprint} from './content.js';
 const q=(id,lesson,type,title,prompt,answer,rubric,pitfall,resource=null)=>({id,lesson,type,title,prompt,answer,rubric,pitfall,resource});
 export const questions=midterm ? [
@@ -70,6 +70,14 @@ q('c7','classical','서술','고전암호의 구조와 약점','Shift와 Affine�
 export const byId=Object.fromEntries(questions.map(q=>[q.id,q]));
 export function shuffled(items,rng=Math.random){const out=[...items];for(let i=out.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 export function selectExam(mode,topic='all',rng=Math.random){
+ if(mode==='full'&&current){
+   const groups=new Map();
+   for(const q of questions){
+     if(!groups.has(q.slot))groups.set(q.slot,[]);
+     groups.get(q.slot).push(q.id);
+   }
+   return shuffled([...groups.values()].map(pool=>pool[Math.floor(rng()*pool.length)]),rng);
+ }
  if(mode==='full')return shuffled(Object.entries(blueprint).flatMap(([id,count])=>shuffled(questions.filter(q=>q.lesson===id),rng).slice(0,count)),rng).map(q=>q.id);
  const pool=questions.filter(q=>topic==='all'?lessons.find(l=>l.id===q.lesson).priority==='core':q.lesson===topic);
  return shuffled(pool,rng).slice(0,mode==='quick'?5:10).map(q=>q.id);

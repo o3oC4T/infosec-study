@@ -1,5 +1,5 @@
-import {midterm} from './term.js';
-import * as semester from './semester.js';
+import {midterm,previous} from './term.js';
+const semester=previous ? await import('./previous/semester.js') : await import('./semester.js');
 export const lessons=midterm ? [
   {
     "id": "goals",

@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-const key='infosec-semester-final-progress-v2';
+const key='infosec-semester-final-progress-v3';
 
 test('the final review and all 21 questions are public, with local resume, grading and restart',async({page})=>{
   const errors=[];
@@ -8,9 +8,9 @@ test('the final review and all 21 questions are public, with local resume, gradi
   await page.goto('/#/final');
   await expect(page.locator('h1')).toHaveText('최종 준비실');
   await expect(page.locator('input[type=password]')).toHaveCount(0);
-  await expect(page.locator('.summary-item')).toHaveCount(13);
+  await expect(page.locator('.summary-item')).toHaveCount(15);
   await page.getByRole('button',{name:'공식 모두 펼치기'}).click();
-  await expect(page.locator('.summary-steps:visible')).toHaveCount(13);
+  await expect(page.locator('.summary-steps:visible')).toHaveCount(15);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   await page.getByRole('button',{name:'공식 모두 접기'}).click();
   await expect(page.locator('.summary-steps:visible')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('the final review and all 21 questions are public, with local resume, gradi
 });
 test('public summary deep link, expired timer and independent midterm lock',async({page})=>{
   await page.goto('/#/final/summary');
-  await expect(page.locator('.summary-item')).toHaveCount(13);
+  await expect(page.locator('.summary-item')).toHaveCount(15);
   await page.getByRole('button',{name:'최종 모의고사 시작'}).click();
   await page.locator('#final-answer').fill('종료 전 답안');
   await page.evaluate(k=>{
@@ -79,8 +79,8 @@ test('only a saved legacy attempt offers optional import, without gating public 
   const {encryptProgress}=await import('../../dist/final-vault.js');
   const legacy='infosec-semester-final-progress-v1';
   const password='test-only-import';
-  await page.goto('/#/final');
-  const content=await (await page.request.get('/final.json')).json();
+  await page.goto('/?term=previous#/final');
+  const content=await (await page.request.get('/previous/final.json')).json();
   const attempt=createAttempt(content,0);
   attempt.answers[0]='이전 기록';
   // Derivation parameters from the retired public envelope, with a synthetic password.

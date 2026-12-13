@@ -1,4 +1,5 @@
-import {midterm,termName} from './term.js';
+import {midterm,previous,current,hasEarlierAnswers,termName} from './term.js';
+import {lessonVisual,handleQuiz} from './practice.js';
 import {formulaLab,handleDrill} from './formula-lab.js';
 import {mountFinal} from './final.js';
 import {lessons,plans,blueprint} from './content.js';
@@ -20,30 +21,34 @@ const badge=(text,tone='purple')=>`<span class="badge ${tone}">${esc(text)}</spa
 const link=(href,text,cls='btn')=>`<a class="${cls}" href="#/${href}">${text}</a>`;
 const btn=(action,text,cls='btn',extra='')=>`<button class="${cls}" data-action="${action}" ${extra}>${text}</button>`;
 const heading=(eyebrow,title,desc,action='')=>`<div class="page-heading"><div>${eyebrow?`<div class="eyebrow">${eyebrow}</div>`:''}<h1>${title}</h1><p>${desc}</p></div>${action}</div>`;
+const distribution=[8,9,10].map(ch=>{
+ const n=lessons.filter(l=>l.chapter===ch).reduce((sum,l)=>sum+(blueprint[l.id]||0),0);
+ return ch+'장 '+n+'문항';
+}).join(', ');
 const coreCount=lessons.filter(l=>l.priority==='core').length;
 
 const date=s=>new Date(s).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function renderHeader(){
- const current=path()[0]||'home';
+ const currentRoute=path()[0]||'home';
  const nav=[['home','단원 공부'],['lab',midterm?'계산 연습':'공식 연습'],['exam','모의고사'],['review','오답 노트'],['final',midterm?'최종 페이지':'최종 준비실']];
- const selected=({study:'home',result:'exam'})[current]||current;
+ const selected=({study:'home',result:'exam'})[currentRoute]||currentRoute;
  const reviewCount=reviewIds(state).length;
  $('#site-header').innerHTML=`<div class="site-inner">
     <a href="#/home" class="site-name"><span>${ico('book',21)}</span>정보보호개론</a>
     <nav aria-label="주 메뉴">${nav.map(([id,title])=>`<a href="#/${id}" ${id===selected?'aria-current="page"':''}>${title}${id==='review'&&reviewCount?`<small>${reviewCount}</small>`:''}</a>`).join('')}</nav>
-    <div class="term-picker" role="group" aria-label="시험 범위"><a href="?term=mid#/home" ${midterm?'aria-current="true"':''}>중간</a><a href="./#/home" ${!midterm?'aria-current="true"':''}>기말</a></div>
+    <div class="term-picker" role="group" aria-label="시험 범위"><a href="?term=mid#/home" ${midterm?'aria-current="true"':''}>중간</a><a href="./#/home" ${current?'aria-current="true"':''}>기말</a></div>
  </div>`;
 }
 function roadmap(){return plans[state.plan].map((p,i)=>`<div class="plan-row"><div class="plan-number">${String(i+1).padStart(2,'0')}</div><div><small>${p.time}</small><h3>${p.title}</h3><p>${p.body}</p>${p.ids.length?`<div class="mini-links">${p.ids.map(id=>link(`study/${id}`,lesson(id).title,'')).join('')}</div>`:''}</div></div>`).join('');}
 function courseHome(){
  const completed=state.done.filter(id=>lesson(id)?.priority==='core').length;
  const resume=state.active;
- const previous=lesson(state.lastLesson);
+ const recentLesson=lesson(state.lastLesson);
  const quick=resume
    ?link('exam',`${ico('clock',23)}<span><strong>이어서 풀기</strong><small>${resume.ids.length}문항 · 작성 중</small></span>${ico('chevron',17)}`,'shortcut')
    :btn('quick',`${ico('exam',23)}<span><strong>5문제 풀기</strong><small>무작위 · 시간 제한 없음</small></span>${ico('chevron',17)}`,'shortcut');
  return `<div class="course-heading"><div>
-    <p>${midterm?'중간고사':'기말고사 · 8–10장'}</p>
+    <p>${midterm?'중간고사':previous?'이전 기말 공부':'기말고사 · 8–10장'}</p>
     <h1>${midterm?'정보보호와 대칭키 암호':'공개키 암호와 전자서명'}</h1></div>
     <div class="course-progress"><div><span>학습 진도</span><span><b>${completed}</b> / ${coreCount}단원</span></div>
     <progress aria-label="핵심 단원 학습 진도" max="${coreCount}" value="${completed}"></progress></div>
@@ -53,7 +58,8 @@ function courseHome(){
     ${quick}
     ${link('final',`${ico(midterm?'lock':'flag',23)}<span><strong>최종 준비실</strong><small>핵심 요약 · 21문항 1회분</small></span>${ico('chevron',17)}`,'shortcut featured')}
   </section>
-  ${previous&&!state.done.includes(previous.id)?`<div class="last-study">최근 학습 ${link('study/'+previous.id,previous.title+' 이어보기 →','text-link')}</div>`:''}
+  ${recentLesson&&!state.done.includes(recentLesson.id)?`<div class="last-study">최근 학습 ${link('study/'+recentLesson.id,recentLesson.title+' 이어보기 →','text-link')}</div>`:''}
+  ${current?`<div class="focus-links" aria-label="집중 연습"><b>집중 연습</b><a href="#/lab/crt">CRT 계산</a><a href="#/study/system">키 전달 순서</a><a href="#/lab/forgery">위조 유형 구분</a></div>`:''}
   <div class="course-tools">
     <div class="chips" role="group" aria-label="단원 필터">${[['all','전체'],...(midterm?[['core','핵심'],['supplement','보충']]:[['8','8장'],['9','9장'],['10','10장']]),['unfinished','미완료']].map(([id,t])=>btn('filter',t,filter===id?'chip active':'chip',`data-id="${id}" aria-pressed="${filter===id}"`)).join('')}</div>
     <label class="search-box">${ico('search',17)}<input id="lesson-search" type="search" placeholder="단원 또는 키워드 검색" aria-label="개념 검색" value="${esc(query)}"></label>
@@ -66,22 +72,29 @@ function practicePath(id){
  if(!midterm||['aes','des','gf'].includes(id))return 'lab/'+id;
  return '';
 }
+const aliases={
+ number:'Euler 오일러 파이 유클리드',prime:'Fermat Miller-Rabin 밀러라빈 카마이클',
+ dh:'Diffie-Hellman 디피헬만 디피헬먼 MITM',elgamal:'엘가말', 'el-sign':'엘가말 서명',
+ 'ec-elgamal':'엘가말 타원곡선',knapsack:'냅색 배낭',ecc:'타원곡선 덧셈 배가',
+ signature:'digital signature 디지털 서명',forgery:'forgery 위조 유형'
+};
+const searchText=s=>s.toLowerCase().replace(/<[^>]*>/g,'').replace(/[\s–—-]+/g,'');
 function lessonCards(){
  const groups=midterm?[['core','핵심 단원'],['supplement','보충 단원']]:[[8,'RSA를 위한 수학'],[9,'공개키 암호'],[10,'전자서명']];
- const needle=query.trim().toLowerCase();
+ const needle=searchText(query);
  const html=groups.map(([group,title])=>{
    const list=lessons.filter(l=>(midterm?l.priority:l.chapter)===group
      &&(filter==='all'||String(group)===filter||filter==='unfinished'&&!state.done.includes(l.id))
-     &&`${title} ${l.title} ${l.subtitle} ${l.sections.map(s=>s.title+' '+s.body).join(' ')}`.toLowerCase().includes(needle));
+     &&searchText(`${title} ${l.title} ${l.subtitle} ${current?aliases[l.id]||'':''} ${l.sections.map(s=>s.title+' '+s.body).join(' ')}`).includes(needle));
    if(!list.length)return '';
    return `<section class="chapter"><h2>${midterm?'':`<span>${group}장</span>`}${title}</h2>
      <ul>${list.map(l=>{
        const done=state.done.includes(l.id);
        const practice=practicePath(l.id);
-       const name=l.id==='number'?'CRT · 오일러 정리 · 소수 판정':l.title;
+       const name=previous&&l.id==='number'?'CRT · 오일러 정리 · 소수 판정':l.title;
        return `<li class="unit-line">
         <a class="lesson-card" href="#/study/${l.id}"><span class="unit-mark ${done?'is-done':''}" aria-label="${done?'학습 완료':'미완료'}">${done?ico('check',13):''}</span>
-          <span>${name}</span>${ico('chevron',15)}</a>
+          <span>${name}${current?`<small class="unit-kind">${l.tag.split(' · ')[1]}</small>`:''}</span>${ico('chevron',15)}</a>
         <div class="unit-actions">${practice?`<a href="#/${practice}" aria-label="${l.title} ${midterm?'계산':'공식'} 연습">${midterm?'계산':'공식'} 연습</a>`:''}
         ${btn('topic-exam','문제 풀기','unit-quiz',`data-id="${l.id}" aria-label="${l.title} 문제 풀기"`)}</div></li>`;
      }).join('')}</ul></section>`;
@@ -94,9 +107,10 @@ function study(id){
  const l=lesson(id);
  if(!l)return notFound();
  state.lastLesson=l.id;save();
- const practice=practicePath(id)?link(practicePath(id),midterm?'계산 연습':'공식 연습','btn small'):'';
+ const practiceHref=practicePath(id);
+ const practice=practiceHref?link(practiceHref,midterm?'계산 연습':'공식 연습','btn small'):'';
  return `<div class="back-row">${link('home','← 단원 목록','text-link')}<div>${practice}${btn('print',ico('print',16)+' 인쇄','btn small')}</div></div>`+
- heading(l.tag,l.title,l.subtitle)+`<div class="lesson-layout"><article class="lesson-body">
+ heading(l.tag,l.title,l.subtitle)+`<div class="lesson-layout"><article class="lesson-body">${current?lessonVisual(l.id):''}
  ${l.sections.map((s,i)=>`<section class="reading-section" id="section-${i}"><h2><span>${String(i+1).padStart(2,'0')}</span>${s.title}</h2>${s.body}</section>`).join('')}
  <section class="recall-box"><h2>스스로 확인하기</h2><ol>${l.recall.map(t=>`<li>${t}</li>`).join('')}</ol></section>
  <div class="lesson-complete">${btn('complete',`${ico('check',18)} ${state.done.includes(id)?'학습 완료 표시 해제':'이 단원 학습 완료'}`,state.done.includes(id)?'btn secondary':'btn primary',`data-id="${id}"`)}${btn('topic-exam','이 단원 문제 풀기 →','btn',`data-id="${id}"`)}</div></article>
@@ -108,7 +122,7 @@ function traceView(){if(!trace.length)return '';const s=trace[step];return `<div
 function lab(){return heading('','계산 연습실','작은 예제로 연산을 익히고, 중간 상태를 비교해 실수를 찾아보세요.')+`<div class="tabs">${[['aes','AES 앞 2라운드'],['gf','GF(2⁸) 연산'],['des','DES S-box']].map(([id,t])=>btn('lab-tab',t,labTab===id?'active':'',`data-id="${id}" aria-pressed="${labTab===id}"`)).join('')}</div>`+(labTab==='aes'?`<div class="lab-layout"><section class="panel"><h2>AES-128 따라가기</h2><p class="muted">열 우선 상태, 초기 키 결합, 두 번의 일반 라운드를 확인합니다.</p><form id="aes-form"><label>평문 · 16바이트<input name="plain" class="mono" value="00112233445566778899aabbccddeeff" required spellcheck="false"></label><label>키 · 16바이트<input name="key" class="mono" value="000102030405060708090a0b0c0d0e0f" required spellcheck="false"></label><button class="btn primary full" type="submit">단계별 계산 시작 ${ico('arrow',17)}</button><p class="form-error" role="alert"></p></form><div class="tip"><b>먼저 종이에 계산해 보세요.</b><p>2라운드는 마지막 라운드가 아닙니다. 두 라운드 모두 MixColumns를 수행합니다.</p></div>${link('study/aes','AES 개념 다시 보기 →','text-link')}${resource('aes')}</section><section id="trace-output">${trace.length?traceView():`<div class="empty trace-empty"><span class="large-icon">${ico('calc',42)}</span><h2>한 단계씩 눈으로 확인하기</h2><p>예제 평문과 키가 입력되어 있어요.<br>계산을 시작하면 4×4 상태를 볼 수 있습니다.</p><div class="step-pills"><span>SubBytes</span><span>ShiftRows</span><span>MixColumns</span><span>AddRoundKey</span></div></div>`}</section></div>`:labTab==='gf'?`<div class="lab-layout"><section class="panel"><h2>바이트를 다항식으로</h2><p>기약다항식 x⁸+x⁴+x³+x+1을 사용하는 AES의 GF(2⁸)입니다.</p><form id="gf-form"><div class="two-fields"><label>바이트 a · 16진수<input name="a" value="57" maxlength="2" class="mono" required></label><label>바이트 b · 16진수<input name="b" value="13" maxlength="2" class="mono" required></label></div><button type="submit" class="btn primary">연산 확인하기</button><p class="form-error" role="alert"></p></form>${link('study/gf','갈루아체 개념 다시 보기 →','text-link')}</section><section id="gf-output" class="panel"><h2>곱셈과 덧셈은 다릅니다</h2><p>덧셈은 XOR, 곱셈은 다항식을 곱한 뒤 나머지를 구합니다. a=57, b=13의 곱은 fe입니다.</p></section></div>`:`<div class="lab-layout"><section class="panel"><h2>DES S₁ 테이블 읽기</h2><p>바깥 두 비트가 행, 안쪽 네 비트가 열입니다.</p><form id="des-form"><label>6비트 입력<input name="bits" value="100111" maxlength="6" class="mono" required></label><button type="submit" class="btn primary">행·열·출력 확인</button><p class="form-error" role="alert"></p></form>${link('study/des','DES 개념 다시 보기 →','text-link')}${resource('des')}</section><section id="des-output" class="panel"><h2>6비트에서 4비트로</h2><p>DES는 서로 다른 S-box 8개를 사용합니다. 이 실습은 그중 S₁을 다룹니다.</p></section></div>`);}
 function examSetup(){
  const modes=[['full','실전 모의고사','21문항'],['quick','빠른 점검','최대 5문항'],['topic','단원 연습','최대 10문항']];
- return heading('', '모의고사',`문제은행 ${questions.length}문항에서 무작위로 출제합니다. 제출 후 모범답안으로 직접 채점하세요.`)+
+ return heading('', '모의고사',`문제은행 ${questions.length}문항에서 ${current?'유형별로 한 문제씩 뽑습니다. 문항 수와 배분은 연습용입니다.':'무작위로 출제합니다.'} 제출 후 모범답안으로 직접 채점하세요.`)+
  `<section class="panel regular-setup"><form id="exam-form">
    <fieldset><legend>연습 방식</legend><div class="practice-options">${modes.map(([mode,name,count])=>`<label class="radio-card"><input type="radio" name="mode" value="${mode}" ${mode==='full'?'checked':''}><span><b>${name}</b><small>${count}</small></span></label>`).join('')}</div></fieldset>
    <div class="two-fields"><label>연습 범위<select name="topic" disabled><option value="all">전체 핵심 범위</option>${lessons.map(l=>`<option value="${l.id}">${l.title}${l.priority==='supplement'?' · 보충':''}</option>`).join('')}</select></label>
@@ -116,7 +130,7 @@ function examSetup(){
    <button class="btn primary full" type="submit">모의고사 시작 ${ico('arrow',18)}</button>
    <p class="muted small-text">답안은 자동 저장됩니다. 시험 시간은 화면을 나가도 계속 흐릅니다.</p>
    </form>
-   <details class="blueprint"><summary>실전 21문항 구성${midterm?'':' · 8장 3문항, 9장 12문항, 10장 6문항'}</summary>
+   <details class="blueprint"><summary>실전 21문항 구성${midterm?'':' · '+distribution}</summary>
    ${Object.entries(blueprint).map(([id,n])=>`<div><span>${lesson(id).title}</span><b>${n}</b></div>`).join('')}</details>
    </section>`+historyPanel();
 }
@@ -127,15 +141,24 @@ function resultSummary(e){const s=examScore(e);return `<div class="result-summar
 function resultPage(id){const e=state.history.find(x=>x.id===id);if(!e)return notFound();return `<div class="back-row">${link('exam','← 시험 기록','text-link')}${btn('print',ico('print',16)+' 답안 인쇄','btn small')}</div><div id="result-summary">${resultSummary(e)}</div><div class="result-toolbar"><p>모든 문항은 동일 비중 · 실제 시험 배점과 무관한 자가점검 점수입니다.</p>${btn('retry-result','부족한 문제 다시 풀기','btn primary',`data-id="${e.id}"`)}</div><div class="result-list">${e.ids.map((id,i)=>gradeContent(e,id,i)).join('')}</div>`;}
 function reviewPage(){const all=reviewIds(state),latest=latestGrades(state.history);const ids=filteredReview(all);const pending=state.history.filter(e=>examScore(e).graded<e.ids.length);return heading('','오답 노트','최근 채점에서 놓친 문항과 북마크한 문항을 모았습니다.',btn('retry-review',`이 목록 다시 풀기 ${ico('arrow',17)}`,'btn primary',ids.length?'':'disabled'))+`${pending.length?`<div class="resume-banner">${ico('exam')}<span>자가채점을 마치지 않은 시험이 ${pending.length}개 있어요.</span>${link(`result/${pending[0].id}`,'채점 이어가기 →','text-link')}</div>`:''}<div class="study-toolbar"><div class="chips">${[['all',`전체 ${all.length}`],['bookmarked',`북마크 ${state.bookmarks.length}`]].map(([id,t])=>btn('review-filter',t,reviewFilter===id?'chip active':'chip',`data-id="${id}"`)).join('')}</div><label class="inline-select">단원<select id="review-topic"><option value="all">전체 단원</option>${lessons.map(l=>`<option value="${l.id}" ${reviewFilter===l.id?'selected':''}>${l.title}</option>`).join('')}</select></label></div>${ids.length?`<div class="review-list">${ids.map(id=>{const q=byId[id],item=latest[id];return `<article class="review-card"><div class="question-meta"><div>${badge(lesson(q.lesson).title,'neutral')}${item?badge(`${Math.round(item.score*100)}% 충족`,item.score===1?'green':'orange'):badge('북마크','purple')}</div>${btn('bookmark',ico('star',18),state.bookmarks.includes(id)?'icon-btn starred':'icon-btn',`data-id="${id}" aria-label="${state.bookmarks.includes(id)?'북마크 해제':'북마크 추가'}"`)}</div><h2>${esc(q.title)}</h2><p>${esc(q.prompt)}</p><details><summary>답안과 놓치기 쉬운 부분 확인</summary><div class="model-answer"><p>${esc(q.answer)}</p></div><p>${esc(q.pitfall)}</p>${item?`<div class="submitted-answer"><small>최근 채점한 나의 답안</small><p>${esc(item.exam.answers[id]||'미작성')}</p></div>`:''}</details><label class="note-label">복습 메모<textarea data-note="${id}" maxlength="3000" rows="2" placeholder="다음에 기억할 한 문장">${esc(state.notes[id]||'')}</textarea></label><div class="review-actions">${link(`study/${q.lesson}`,'개념 다시 보기','text-link')}${btn('retry-one','이 문제 다시 풀기 →','btn small',`data-id="${id}"`)}</div></article>`;}).join('')}</div>`:`<div class="empty panel">${ico('check',42)}<h2>아직 다시 볼 문제가 없어요.</h2><p>모의고사를 풀고 채점하면 부족한 문항이 여기에 모입니다.<br>문항의 별표를 눌러 따로 저장할 수도 있어요.</p>${link('exam','모의고사 시작하기','btn primary')}</div>`}`+backupPanel();}
 function historyPanel(){return `<section class="panel spaced"><div class="section-heading"><div><h2>나의 시험 기록</h2><p>최근 20회 보관 · 점수는 기준별 자가채점 결과</p></div></div>${state.history.length?`<div class="history-list">${state.history.map(e=>{const s=examScore(e);return `<a href="#/result/${e.id}"><div><b>${esc(e.mode)}</b><small>${date(e.finished)} · ${e.ids.length}문항</small></div><span>${s.graded===s.total?`<b>${s.score}</b>점`:`${s.graded}/${s.total} 채점`}</span>${ico('chevron',18)}</a>`;}).join('')}</div>`:'<p class="muted">아직 제출한 시험이 없습니다. 첫 모의고사를 시작해 보세요.</p>'}</section>`;}
-function backupPanel(){return `<section class="panel spaced"><h2>학습 기록 보관하기</h2><p>${termName} 학습 진도, 답안, 자가채점, 북마크와 메모는 이 브라우저의 저장소에만 남습니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업하세요.</p><div class="backup-actions">${btn('export',ico('download',17)+' 백업 내려받기','btn primary')}<label class="btn import-label">백업 가져오기<input type="file" id="import-file" accept=".json,application/json"></label>${btn('reset','학습 기록 초기화','btn danger')}</div><p class="small-text muted">가져오기는 현재 기록을 백업 내용으로 바꿉니다. 파일 검증 후 교체 여부를 확인합니다.</p></section>`;}
+function backupPanel(){return `<section class="panel spaced"><h2>학습 기록 보관하기</h2>${current?'<p><a class="text-link" href="?term=previous#/review">이전 기말 오답과 백업 열기 →</a></p>':''}<p>${termName} 학습 진도, 답안, 자가채점, 북마크와 메모는 이 브라우저의 저장소에만 남습니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업하세요.</p><div class="backup-actions">${btn('export',ico('download',17)+' 백업 내려받기','btn primary')}<label class="btn import-label">백업 가져오기<input type="file" id="import-file" accept=".json,application/json"></label>${btn('reset','학습 기록 초기화','btn danger')}</div><p class="small-text muted">가져오기는 현재 기록을 백업 내용으로 바꿉니다. 파일 검증 후 교체 여부를 확인합니다.</p></section>`;}
 function notFound(){return `<div class="empty panel"><h1>페이지를 찾을 수 없어요.</h1>${link('home','단원 목록으로 돌아가기','btn primary')}</div>`;}
 function render(){
  finalCleanup?.();finalCleanup=null;
  let [page,id]=path();page||='home';
  const labels={home:'단원 공부',study:'단원 공부',lab:midterm?'계산 연습실':'공식 연습실',exam:'모의고사',result:'모의고사 결과',review:'오답 노트',final:'최종 준비실'};
+ if(current&&['study','lab'].includes(page)&&['dsa','ecdsa','schnorr'].includes(id)){
+   location.replace('?term=previous#/'+page+'/'+id);
+   return;
+ }
  if(midterm&&page==='lab'&&['aes','gf','des'].includes(id))labTab=id;
  renderHeader();document.title=`${labels[page]||'시험 준비실'} · 정보보호개론`;
  $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({home:courseHome,study:()=>study(id),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
+ if(previous){
+   $('#main').insertAdjacentHTML('afterbegin','<div class="archive-notice">이전 기말 범위입니다. <a class="text-link" href="./#/home">현재 기말로 돌아가기 →</a></div>');
+ }else if(hasEarlierAnswers() && page==='exam'){
+   $('#main').insertAdjacentHTML('beforeend','<p class="spaced"><a class="text-link" href="?term=previous#/exam">이전 기말 시험 기록과 답안 →</a></p>');
+ }
  if(page==='final')finalCleanup=mountFinal($('#final-root'),{resource,notify:toast,route:id});
 }
 function confirmAction(title,body,label,action){const d=$('#confirm-dialog');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="dialog-actions"><button class="btn" id="dialog-cancel">취소</button><button class="btn primary" id="dialog-ok">${esc(label)}</button></div>`;$('#dialog-cancel').onclick=()=>d.close();$('#dialog-ok').onclick=()=>{d.close();action();};d.showModal();$('#dialog-cancel').focus();}
@@ -145,6 +168,8 @@ function refreshGrade(e,id){save();const summary=$('#result-summary');if(summary
 function filteredReview(ids=reviewIds(state)){return ids.filter(id=>reviewFilter==='all'||(reviewFilter==='bookmarked'?state.bookmarks.includes(id):byId[id].lesson===reviewFilter));}
 document.addEventListener('click',ev=>{
  if(ev.target.closest('.skip')){ev.preventDefault();$('#main').focus();$('#main').scrollIntoView({block:'start'});return;}
+ const local=ev.target.closest('[data-drill]');
+ if(local){handleQuiz(local.closest('.drill-quiz'),local.dataset.drill);return;}
  const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id;const e=state.active;
  if(a==='sheet'){
    document.querySelectorAll('.sheet').forEach(section=>section.hidden=id!=='0'&&section.dataset.chapter!==id);
@@ -187,7 +212,11 @@ document.addEventListener('click',ev=>{
  if(a==='export'){const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`infosec-study-${termName}-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('학습 기록을 백업 파일로 내려받았습니다.');}
  if(a==='reset')confirmAction('현재 시험 범위의 기록을 초기화할까요?','학습 진도, 진행 중 답안, 시험 기록, 북마크, 메모가 모두 삭제됩니다. 필요한 기록은 먼저 백업하세요.','모두 초기화',()=>{state=defaults();save();render();toast('학습 기록을 초기화했습니다.');});
 });
-document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='lesson-search'){query=el.value;$('#lesson-list').innerHTML=lessonCards();}
+document.addEventListener('input',ev=>{const el=ev.target;if(el.closest('.drill-fields')){
+   el.removeAttribute('aria-invalid');
+   el.closest('form').querySelector('.feedback').textContent='';
+ }
+ if(el.id==='lesson-search'){query=el.value;$('#lesson-list').innerHTML=lessonCards();}
  if(el.id==='answer-input'&&state.active){const e=state.active,id=e.ids[e.index];e.answers[id]=el.value;save();$('#answer-count').textContent=`${el.value.length}자`;$('#answer-saved').textContent=storageError?'저장 실패 · 백업 필요':'저장됨';$('#answered').textContent=`${e.ids.filter(id=>e.answers[id]?.trim()).length} / ${e.ids.length}`;const nb=document.querySelector(`[data-action="question"][data-id="${e.index}"]`);nb?.classList.toggle('answered',!!el.value.trim());if(nb)nb.setAttribute('aria-label',`${e.index+1}번 문제${el.value.trim()?', 답안 작성됨':''}${e.flags.includes(id)?', 다시 볼 표시':''}`);}
  if(el.dataset.note){state.notes[el.dataset.note]=el.value;save();}
 });
@@ -199,6 +228,7 @@ document.addEventListener('change',async ev=>{const el=ev.target;if(el.name==='m
 });
 const polynomial=n=>{if(n===0)return '0';return Array.from({length:8},(_,i)=>7-i).filter(i=>n&(1<<i)).map(i=>i===0?'1':i===1?'x':`x^${i}`).join(' + ');};
 document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,data=new FormData(f);try{
+ if(f.matches('.number-drill')){handleQuiz(f.closest('.drill-quiz'),'check');return;}
  if(f.id==='exam-form'){const mode=data.get('mode'),topic=data.get('topic')||'all';start(selectExam(mode,topic),Number(data.get('duration')),mode==='full'?'21문항 실전 모의고사':mode==='quick'?'5문항 빠른 점검':topic==='all'?'핵심 단원 집중 연습':`${lesson(topic).title} 집중 연습`);}
  if(f.id==='aes-form'){trace=aesTrace(bytes(data.get('plain'),16),bytes(data.get('key'),16));step=0;$('#trace-output').innerHTML=traceView();}
  if(f.id==='gf-form'){const a=bytes(data.get('a'),1)[0],b=bytes(data.get('b'),1)[0];const terms=[];for(let i=0;i<8;i++)if(b&(1<<i)){const product=gfMultiply(a,1<<i);terms.push(`${hex([a])} × x^${i} → ${hex([product])}`);}$('#gf-output').innerHTML=`<h2>연산 결과</h2><p class="mono">a = ${esc(polynomial(a))}<br>b = ${esc(polynomial(b))}</p><div class="calc-result"><small>덧셈 · XOR</small><b>${hex([a])} ⊕ ${hex([b])} = ${hex([a^b])}</b></div><div class="calc-result"><small>곱셈 · m(x)로 나눈 나머지</small><b>${hex([a])} × ${hex([b])} = ${hex([gfMultiply(a,b)])}</b></div><h3>b의 각 항에 따른 곱</h3><pre>${terms.length?terms.join('\n'):'b가 0이므로 곱은 0입니다.'}</pre><p>위 나머지를 모두 XOR하면 최종 곱입니다.</p><p>a의 곱셈 역원: <b>${a===0?'0은 곱셈 역원이 없습니다.':hex([gfPower(a,254)])}</b></p>`;}

@@ -1,12 +1,12 @@
 import {test,expect} from '@playwright/test';
-const key='infosec-study-semester-v1';
+const key='infosec-study-semester-v2';
 test('semester landing and formula recall, solution toggles, print preview and chapter filters',async({page})=>{
  const errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.goto('/');
  await expect(page.locator('.course-heading')).toContainText('공개키 암호와 전자서명');
  await page.locator('nav a[href="#/lab"]').click();
  await page.locator('#unit-select').selectOption('oaep');
- await expect(page.locator('.practice h2')).toHaveText('RSA-OAEP');
+ await expect(page.locator('.practice .section-heading h2')).toHaveText('RSA-OAEP');
  await page.locator('#formula-1').fill('연습용 답안');
  await expect(page.locator('#solution-1')).toBeHidden();
  await page.locator('[aria-controls="solution-1"]').click();
@@ -17,16 +17,16 @@ test('semester landing and formula recall, solution toggles, print preview and c
  await expect(page.locator('.practice .equation:visible')).toHaveCount(0);
  await expect(page.locator('#formula-1')).toHaveValue('연습용 답안');
  await page.locator('a[href="#/lab/all"]').click();
- await expect(page.locator('.formula-row')).toHaveCount(13);
+ await expect(page.locator('.formula-row')).toHaveCount(15);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  await page.goto('/#/study');
  await page.getByRole('button',{name:'10장',exact:true}).click();
- await expect(page.locator('.lesson-card')).toHaveCount(5);
- await page.locator('#lesson-search').fill('ECDSA');
- await page.locator('.lesson-card[href="#/study/ecdsa"]').click();
+ await expect(page.locator('.lesson-card')).toHaveCount(4);
+ await page.locator('#lesson-search').fill('위조');
+ await page.locator('.lesson-card[href="#/study/forgery"]').click();
  await page.getByRole('button',{name:'이 단원 학습 완료',exact:true}).click();
  await page.getByRole('button',{name:'이 단원 문제 풀기 →'}).click();
- await expect(page.locator('.question-grid button')).toHaveCount(3);
+ await expect(page.locator('.question-grid button')).toHaveCount(6);
  expect(errors).toEqual([]);
 });
 test('a draft from the semester survives a visit to the other term',async({page})=>{
@@ -48,4 +48,50 @@ test('a draft from the semester survives a visit to the other term',async({page}
  await page.reload();
  await expect(page.locator('#result-summary')).toContainText('21 / 21문항');
  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).history.length,key)).toBe(1);
+});
+test('feedback distinguishes a wrong intermediate CRT value, signing and decryption',async({page})=>{
+  await page.goto('/#/lab/crt');
+  const fields=page.locator('.drill-fields input');
+  const submit=page.locator('.drill-controls [type=submit]');
+  for(const [i,v] of [3,7,7,6,5,84].entries())await fields.nth(i).fill(String(v));
+  await submit.click();
+  await expect(page.locator('.feedback')).toContainText('5 / 6개 정답');
+  await expect(fields.nth(4)).toHaveAttribute('aria-invalid','true');
+  await fields.nth(4).fill('6');
+  await submit.click();
+  await expect(page.locator('.feedback')).toContainText('모두 맞았습니다.');
+  await page.locator('[data-drill=next]').click();
+  await expect(fields.first()).toHaveValue('');
+  for(const [i,v] of [3,7,5,3,1,16].entries())await fields.nth(i).fill(String(v));
+  await submit.click();
+  await expect(page.locator('.feedback')).toContainText('16⁷ mod 143=3');
+});
+test('signature cases distinguish the given information from the goal',async({page})=>{
+  await page.goto('/#/lab/forgery');
+  const fields=page.locator('.drill-fields select');
+  await fields.first().selectOption('0');
+  await fields.last().selectOption('1');
+  await page.locator('.drill-controls [type=submit]').click();
+  await expect(page.locator('.feedback')).toContainText('위조 목적');
+  for(const [method,goal] of [[0,0],[1,1],[2,0],[0,1],[1,0],[2,1]]){
+    await fields.first().selectOption(String(method));
+    await fields.last().selectOption(String(goal));
+    await page.locator('.drill-controls [type=submit]').click();
+    await expect(page.locator('.feedback')).toContainText('모두 맞았습니다.');
+    await page.locator('[data-drill=next]').click();
+  }
+  await expect(page.locator('.drill-quiz small')).toHaveText('1 / 6');
+});
+test('a previous final draft stays with its own exam and the current final opens separately',async({page})=>{
+  await page.goto('/?term=previous#/final');
+  await expect(page.locator('.summary-item')).toHaveCount(13);
+  await page.getByRole('button',{name:'최종 모의고사 시작'}).click();
+  await page.locator('#final-answer').fill('이전 기말 답안');
+  await page.getByRole('link',{name:'저장하고 나가기'}).click();
+  await page.goto('/#/final');
+  await expect(page.locator('.summary-item')).toHaveCount(15);
+  await expect(page.locator('#final-start-form')).toBeVisible();
+  await page.locator('a[href="?term=previous#/final"]').click();
+  await page.getByRole('link',{name:'이어서 풀기'}).click();
+  await expect(page.locator('#final-answer')).toHaveValue('이전 기말 답안');
 });

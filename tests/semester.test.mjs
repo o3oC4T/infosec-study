@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lessons,blueprint,plans} from '../dist/content.js';
@@ -6,11 +7,11 @@ import {defaults,validateState,newExam,finishExam,STORAGE_KEY} from '../dist/sto
 import {formulaLab} from '../dist/formula-lab.js';
 
 test('semester lessons, formula sheets, plans and study questions form a closed set',()=>{
-  assert.equal(lessons.length,13);
-  assert.equal(questions.length,52);
+  assert.equal(lessons.length,15);
+  assert.equal(questions.length,63);
   assert.equal(Object.keys(byId).length,questions.length);
   const units=new Map(lessons.map(l=>[l.id,l]));
-  assert.equal(units.size,13);
+  assert.equal(units.size,15);
   const sheet=formulaLab('all');
   for(const lesson of lessons){
     assert.ok([8,9,10].includes(lesson.chapter));
@@ -28,8 +29,9 @@ test('semester lessons, formula sheets, plans and study questions form a closed 
     const ids=selectExam('full');
     assert.equal(ids.length,21);
     assert.equal(new Set(ids).size,21);
+    assert.equal(new Set(ids.map(id=>byId[id].slot)).size,21);
     const chapters=ids.map(id=>units.get(byId[id].lesson).chapter);
-    assert.deepEqual([8,9,10].map(ch=>chapters.filter(x=>x===ch).length),[3,12,6]);
+    assert.deepEqual([8,9,10].map(ch=>chapters.filter(x=>x===ch).length),[5,10,6]);
     for(const [unit,n] of Object.entries(blueprint))assert.equal(ids.filter(id=>byId[id].lesson===unit).length,n);
   }
 });
@@ -51,9 +53,12 @@ test('worked examples round trip using independent integer calculations',()=>{
   assert.equal(6*3%11,7);
   assert.equal(23*9%31,14+7);
   assert.equal(pow(2,7,11),pow(8,8,11)*8%11);
-  assert.equal(pow(2,2,23)*pow(18,11-7,23)%23,16);
-  assert.equal(pow(2,9,23)*pow(18,10,23)%23%11,8);
-  for (const [id,value] of [['rsa-key-key','103'],['knapsack-key','23'],['ecc-double','(8,12)'],['elgamal-pair','(11,2,8)'],['ec-elgamal-point','(24,26)'],['dsa-sign','δ=(5+6×8)×4 mod 11=3']])assert.ok(byId[id].answer.includes(value));
+  assert.equal(pow(19,6,23),pow(8,15,23));
+  assert.equal(pow(19,6,23),2);
+  assert.equal(pow(17,4,23),pow(4,7,23));
+  assert.equal(pow(17,4,23),8);
+  assert.equal(pow(3,26,113),pow(69,17,113)*pow(17,64,113)%113);
+  for(const [id,value] of [['rsa-1','103'],['bag-1','23'],['curve-double-1','(8,12)'],['pair-1','(11,2,8)'],['points-1','(24,26)'],['el-signature-2','19']])assert.ok(byId[id].answer.includes(value));
 });
 test('elliptic curve worked examples use valid points and matching shared values',()=>{
   function curve(p,a,b){
@@ -76,11 +81,28 @@ test('elliptic curve worked examples use valid points and matching shared values
   assert.deepEqual(shared,c.mul(2,pub));assert.deepEqual(shared,[23,25]);
   assert.deepEqual(c.add([24,26],shared),[21,44]);
   assert.deepEqual(c.add([21,44],[23,42]),[24,26]);
-  const d=curve(17,2,2),A=[5,1],B=d.mul(3,A);
-  assert.deepEqual(d.mul(19,A),null);
-  assert.deepEqual(d.add(d.mul(15,A),d.mul(2,B)),[6,3]);
+  const d=curve(13,1,1),A=[4,2],B=[10,6];
+  assert.deepEqual(d.add(A,B),[11,2]);
+  assert.deepEqual(d.mul(2,A),[8,1]);
+  assert.deepEqual(d.add(d.mul(2,A),B),[11,11]);
 });
 test('inequalities are escaped in notes and formulas',()=>{
-  assert.match(lessons.find(l=>l.id==='dsa').sections[0].body,/1≤x&lt;q/);
-  assert.match(formulaLab('all'),/g<sup>δ<\/sup>/);
+  assert.match(lessons.find(l=>l.id==='rsa-key').sections[0].body,/1&lt;e&lt;φ/);
+  assert.match(formulaLab('all'),/γ<sup>δ<\/sup>/);
+});
+test('the final review follows the same lessons and distribution with its own 21 prompts',()=>{
+  const exam=JSON.parse(readFileSync(new URL('../dist/final.json',import.meta.url)));
+  assert.deepEqual(exam.scope,lessons.map(({id,title,chapter,steps,summary})=>({
+    id,title:chapter+'장 · '+title,points:[...steps.map(([label,formula])=>label+'  ·  '+formula),summary]
+  })));
+  assert.equal(exam.questions.length,21);
+  for(const [unit,n] of Object.entries(blueprint))assert.equal(exam.questions.filter(q=>q.topic===unit).length,n);
+  assert.equal(new Set([...questions,...exam.questions].map(q=>q.prompt)).size,84);
+  const modPow=(a,e,p)=>Number(BigInt(a)**BigInt(e)%BigInt(p));
+  for(const [topic,a,e,p,result] of [['crt',98,103,143,32],['rsa-sign',17,103,143,95],['el-sign',5,6,23,8],['elgamal',5,5,23,20]]){
+    assert.equal(modPow(a,e,p),result);
+    assert.ok(exam.questions.find(q=>q.topic===topic).answer.includes(String(result)));
+  }
+  assert.equal(modPow(95,7,143),17);
+  assert.equal(modPow(8,20,23)*modPow(20,8,23)%23,8);
 });

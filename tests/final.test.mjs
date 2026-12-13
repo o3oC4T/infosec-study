@@ -50,11 +50,11 @@ test('protected midterm payload has only encryption metadata and ciphertext',()=
   assert.equal(Buffer.from(envelope.iv,'base64').length,12);
   assert.ok(Buffer.from(envelope.ciphertext,'base64').length>16);
 });
-test('public semester review contains only the study material for all 13 topics and 21 questions',()=>{
+test('public semester review contains only the study material for all 15 topics and 21 questions',()=>{
   const raw=readFileSync(new URL('../dist/final.json',import.meta.url),'utf8');
   const content=validateContent(JSON.parse(raw));
   assert.deepEqual(Object.keys(content).sort(),['questions','revision','scope','title','version']);
-  assert.equal(content.scope.length,13);
+  assert.equal(content.scope.length,15);
   assert.equal(content.questions.length,21);
   for(const item of content.scope){
     assert.deepEqual(Object.keys(item).sort(),['id','points','title']);

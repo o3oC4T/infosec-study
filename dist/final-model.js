@@ -4,8 +4,9 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 
 export function validateContent(data) {
   check(object(data) && data.version === 1 && text(data.revision) && text(data.title));
-  check(Array.isArray(data.scope) && data.scope.length === 13);
-  check(new Set(data.scope.map(item => item.id)).size === 13);
+  const count=data.revision==='semester-8-10-v2'?15:13;
+  check(Array.isArray(data.scope) && data.scope.length === count);
+  check(new Set(data.scope.map(item => item.id)).size === count);
   for (const item of data.scope) check(text(item.id) && text(item.title) && Array.isArray(item.points) && item.points.length > 0 && item.points.every(text));
   check(Array.isArray(data.questions) && data.questions.length === 21);
   check(new Set(data.questions.map(q => q.id)).size === 21);

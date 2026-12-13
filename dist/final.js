@@ -1,5 +1,5 @@
 import {equation} from './formula-text.js';
-import {midterm,termName} from './term.js';
+import {midterm,termName,previous,current as latest,hasEarlierAnswers,legacyFinal,encryptedFinal} from './term.js';
 import {decryptContent, restoreLegacy, encryptProgress, decryptProgress, PROGRESS_KEY} from './final-vault.js';
 import {validateContent, priorContent, validateAttempt, createAttempt, finishAttempt, scoreAttempt} from './final-model.js';
 
@@ -8,10 +8,10 @@ const button = (action, label, style = 'btn', extra = '') => `<button type="butt
 const heading = (title, description) => `<div class="page-heading"><div><div class="eyebrow">THE FINAL CHECK</div><h1 tabindex="-1">${esc(title)}</h1><p>${esc(description)}</p></div></div>`;
 
 const chapterNames={8:'RSA 수학',9:'공개키 암호',10:'전자서명'};
-const legacyKey='infosec-semester-final-progress-v1';
+const legacyKey=encryptedFinal;
 export function mountFinal(root, {resource, notify, route}) {
   let legacyAvailable=false;
-  const progressKey = midterm ? PROGRESS_KEY : 'infosec-semester-final-progress-v2';
+  const progressKey = midterm ? PROGRESS_KEY : previous ? legacyFinal : 'infosec-semester-final-progress-v3';
   const controller = new AbortController();
   const options = {signal: controller.signal};
   let current = null, data = null, key = null, attempt = null, view = 'locked', disposed = false, generation = 0;
@@ -89,12 +89,13 @@ export function mountFinal(root, {resource, notify, route}) {
     const action=attempt ? `<a class="btn primary" href="#/final/exam">${hasActive()?'이어서 풀기':'결과 및 해설 보기'} →</a>` :
       `<form class="final-control" id="final-start-form">${durationPicker()}
         <button type="submit" class="btn primary" ${restoreError?'disabled':''}>최종 모의고사 시작</button></form>`;
-    return `<div class="page-heading"><div><h1 tabindex="-1">최종 준비실</h1></div></div>
+    return `<div class="page-heading"><div><h1 tabindex="-1">${previous?'이전 기말 최종 준비실':'최종 준비실'}</h1></div></div>
     <section class="final-bar panel">
       <div><h2>기말 최종 모의고사 <span>21문항</span></h2>
-      <p>${hasActive()?`${answered()}문항 작성 · <b id="final-timer">${timeLeft()}</b>`:attempt?'제출 완료 · 답안과 자가채점을 확인하세요.':'고정 1회분 · 제출 후 모범답안과 채점 기준을 확인하세요.'}</p></div>${action}
+      <p>${hasActive()?`${answered()}문항 작성 · <b id="final-timer">${timeLeft()}</b>`:attempt?'제출 완료 · 답안과 자가채점을 확인하세요.':latest?'연습용 1회분 · 8장 5문항, 9장 10문항, 10장 6문항':'고정 1회분 · 제출 후 모범답안과 채점 기준을 확인하세요.'}</p></div>${action}
     </section>
     <p class="exam-notice">답안은 이 브라우저에 자동 저장됩니다. 시험 시간은 페이지를 나가도 계속 흐릅니다.</p>
+    ${hasEarlierAnswers(true)?'<p class="exam-notice"><a class="text-link" href="?term=previous#/final">이전 기말 답안 열기 →</a></p>':''}
     ${legacyAvailable && !attempt ? `<details class="legacy-record"><summary>이전에 암호화해 둔 답안 가져오기</summary>
        <p>이전 답안만 복원할 때 쓰는 비밀번호입니다. 가져온 답안은 이 브라우저에 잠금 없이 저장됩니다.</p>
        <form id="restore-form"><label>이전 비밀번호 <input type="password" autocomplete="off" required></label>
@@ -104,26 +105,28 @@ export function mountFinal(root, {resource, notify, route}) {
     ${[8,9,10].map(ch=>`<section class="review-group"><h3>${ch}장 · ${chapterNames[ch]}</h3>
       ${data.scope.filter(item=>item.title.startsWith(ch+'장')).map(item=>`
         <details class="summary-item final-topic">
-          <summary><b>${esc(item.title.split(' · ')[1])}</b><span>${esc(item.points.at(-1))}</span></summary>
+          <summary><b>${esc(item.title.slice(item.title.indexOf(' · ')+3))}</b><span>${esc(item.points.at(-1))}</span></summary>
           <div class="summary-steps">${item.points.slice(0,-1).map(line=>{
             const [label,formula]=line.split('  ·  ');
             return `<div><b>${esc(label)}</b>${equation((formula||line).replaceAll('  →  ','\n→ '))}</div>`;
           }).join('')}</div>
+          ${latest?`<div class="topic-links"><a class="text-link" href="#/study/${item.id}">개념과 예제 →</a><a class="text-link" href="#/lab/${item.id}">가리고 연습 →</a></div>`:''}
         </details>`).join('')}</section>`).join('')}`;
   }
 
   async function loadPublic(){
     root.innerHTML='<p role="status">최종 준비실을 여는 중…</p>';
     try {
-      const response = await fetch(new URL('./final.json',import.meta.url),{signal:controller.signal});
+      const response = await fetch(new URL(previous?'./previous/final.json':'./final.json',import.meta.url),{signal:controller.signal});
       if(!response.ok)throw new Error();
       const content = validateContent(await response.json());
+      if(latest && content.revision!=='semester-8-10-v2')throw new Error();
       if(disposed)return;
       data=current=content;
       try {
         const raw=localStorage.getItem(progressKey);
         if(raw)attempt=validateAttempt(JSON.parse(raw),data);
-        legacyAvailable=!raw&&!!localStorage.getItem(legacyKey);
+        legacyAvailable=previous&&!raw&&!!localStorage.getItem(legacyKey);
       } catch {restoreError='기말 답안을 읽을 수 없습니다. 저장된 답안은 유지했습니다.';}
       view=route==='exam' && attempt ? 'exam' : 'hub';
       if(route==='exam' && !attempt)history.replaceState(null,'','#/final');
@@ -195,7 +198,7 @@ export function mountFinal(root, {resource, notify, route}) {
       <div class="model-answer"><small>모범답안</small><p>${esc(q.answer)}</p></div><div class="pitfall"><b>놓치기 쉬운 부분</b> ${esc(q.pitfall)}</div>
       <div class="rubric"><div class="rubric-heading"><h3>내 답안에서 충족한 기준</h3><span class="badge" id="final-grade-${i}">${gradeLabel(i)}</span></div>
       ${q.rubric.map((criterion, n) => `<label class="criterion"><input type="checkbox" data-final-grade="${n}" data-index="${i}" ${attempt.grades[i]?.[n]?'checked':''} ${!attempt.answers[i].trim()?'disabled':''}><span>${esc(criterion)}</span></label>`).join('')}
-      <div class="grade-actions">${button('grade-all','모든 기준 충족','btn small',`data-index="${i}" ${!attempt.answers[i].trim()?'disabled':''}`)}${button('grade-none','충족한 기준 없음 · 0점','btn small',`data-index="${i}"`)}</div></div></article>`).join('')}</div>`;
+      <div class="grade-actions">${button('grade-all','모든 기준 충족','btn small',`data-index="${i}" ${!attempt.answers[i].trim()?'disabled':''}`)}${button('grade-none','충족한 기준 없음 · 0점','btn small',`data-index="${i}"`)}</div></div>${latest?`<a class="text-link" href="#/study/${q.topic}">이 단원 복습하기 →</a>`:''}</article>`).join('')}</div>`;
   }
   function render() {
     if (disposed) return;
