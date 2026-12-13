@@ -5,6 +5,8 @@
 - 사이트: https://o3oc4t.github.io/infosec-study/ (로그인 없이 접속)
 - GitHub: https://github.com/o3oC4T/infosec-study (공개 저장소)
 
+[기말 15단원 바로가기](https://o3oc4t.github.io/infosec-study/final-15/)를 열면 이전 화면이 저장된 브라우저에서도 현재 기말 범위를 확인할 수 있습니다. 기존 답안과 진도는 같은 브라우저에 유지됩니다.
+
 ## 학습 구성
 
 첫 화면에 기말 8–10장의 단원 목록과 전체 공식표, 5문제 풀기, 최종 준비실 바로가기가 있습니다. 단원 이름을 누르면 개념 설명이 열립니다. 각 단원 옆에서 공식 연습과 문제 풀이를 바로 시작할 수 있습니다. 상단의 중간·기말 버튼으로 시험 범위를 바꿉니다.
@@ -32,7 +34,9 @@ http://127.0.0.1:4173 에 접속합니다. `PORT=8080 npm run dev`로 포트를 
 
 ## GitHub Pages 배포
 
-`main` 브랜치에 푸시하면 `.github/workflows/check.yml`이 계산·상태·브라우저 테스트를 실행한 뒤 `dist/`를 GitHub Pages로 배포합니다. PR에서는 테스트만 실행합니다. 저장소의 **Actions → Verify and deploy study site**에서 배포 결과를 확인하거나 수동 실행할 수 있습니다.
+`main` 브랜치에 푸시하면 `.github/workflows/check.yml`이 계산·상태 테스트를 실행하고 `npm run build:pages`로 배포 파일을 만듭니다. 브라우저에서 이 빌드를 검증한 뒤 `.artifacts/pages/`를 GitHub Pages로 배포합니다.
+
+기본 주소와 `final-15/`는 콘텐츠 해시가 포함된 같은 경로에서 스크립트, 스타일, 단원, 문제를 읽습니다. 배포용 빌드는 기존 탭에서 사용하는 파일 경로도 유지합니다. 로컬에서는 빌드 후 `SERVE_PAGES=1 npm run dev`로 확인합니다. PR에서는 테스트만 실행합니다. 저장소의 **Actions → Verify and deploy study site**에서 배포 결과를 확인하거나 수동 실행할 수 있습니다.
 
 제출한 시험은 **모의고사 → 나의 시험 기록**에서 다시 볼 수 있습니다. **오답 노트 → 학습 기록 보관하기**에서 백업을 내려받거나 다른 기기의 기록을 가져옵니다.
 

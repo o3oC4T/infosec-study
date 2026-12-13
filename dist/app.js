@@ -36,7 +36,7 @@ function renderHeader(){
  $('#site-header').innerHTML=`<div class="site-inner">
     <a href="#/home" class="site-name"><span>${ico('book',21)}</span>정보보호개론</a>
     <nav aria-label="주 메뉴">${nav.map(([id,title])=>`<a href="#/${id}" ${id===selected?'aria-current="page"':''}>${title}${id==='review'&&reviewCount?`<small>${reviewCount}</small>`:''}</a>`).join('')}</nav>
-    <div class="term-picker" role="group" aria-label="시험 범위"><a href="?term=mid#/home" ${midterm?'aria-current="true"':''}>중간</a><a href="./#/home" ${current?'aria-current="true"':''}>기말</a></div>
+    <div class="term-picker" role="group" aria-label="시험 범위"><a href="?term=mid#/home" ${midterm?'aria-current="true"':''}>중간</a><a href="?term=end#/home" ${current?'aria-current="true"':''}>기말</a></div>
  </div>`;
 }
 function roadmap(){return plans[state.plan].map((p,i)=>`<div class="plan-row"><div class="plan-number">${String(i+1).padStart(2,'0')}</div><div><small>${p.time}</small><h3>${p.title}</h3><p>${p.body}</p>${p.ids.length?`<div class="mini-links">${p.ids.map(id=>link(`study/${id}`,lesson(id).title,'')).join('')}</div>`:''}</div></div>`).join('');}
@@ -155,7 +155,7 @@ function render(){
  renderHeader();document.title=`${labels[page]||'시험 준비실'} · 정보보호개론`;
  $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({home:courseHome,study:()=>study(id),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
  if(previous){
-   $('#main').insertAdjacentHTML('afterbegin','<div class="archive-notice">이전 기말 범위입니다. <a class="text-link" href="./#/home">현재 기말로 돌아가기 →</a></div>');
+   $('#main').insertAdjacentHTML('afterbegin','<div class="archive-notice">이전 기말 범위입니다. <a class="text-link" href="?term=end#/home">현재 기말로 돌아가기 →</a></div>');
  }else if(hasEarlierAnswers() && page==='exam'){
    $('#main').insertAdjacentHTML('beforeend','<p class="spaced"><a class="text-link" href="?term=previous#/exam">이전 기말 시험 기록과 답안 →</a></p>');
  }

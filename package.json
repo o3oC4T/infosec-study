@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/serve.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
     "check": "node --check dist/app.js && node --check dist/content.js && node --check dist/crypto.js && node --check dist/final.js && node --check dist/final-model.js && node --check dist/final-vault.js && npm test"
