@@ -3,8 +3,8 @@ const key='infosec-study-semester-v1';
 test('semester landing and formula recall, solution toggles, print preview and chapter filters',async({page})=>{
  const errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.goto('/');
- await expect(page.locator('.hero')).toContainText('공개키 암호와 전자서명');
- await page.locator('.hero a[href="#/lab"]').click();
+ await expect(page.locator('.course-heading')).toContainText('공개키 암호와 전자서명');
+ await page.locator('nav a[href="#/lab"]').click();
  await page.locator('#unit-select').selectOption('oaep');
  await expect(page.locator('.practice h2')).toHaveText('RSA-OAEP');
  await page.locator('#formula-1').fill('연습용 답안');
@@ -35,7 +35,7 @@ test('a draft from the semester survives a visit to the other term',async({page}
  await expect(page.locator('.question-grid button')).toHaveCount(21);
  await page.locator('#answer-input').fill('저장된 답안');
  await page.locator('.term-picker a').first().click();
- await expect(page.locator('.hero')).toContainText('서술형 모의고사');
+ await expect(page.locator('.course-heading')).toContainText('중간고사');
  await page.locator('nav a[href="#/exam"]').click();
  await expect(page.locator('#exam-form')).toBeVisible();
  await page.locator('.term-picker a').last().click();

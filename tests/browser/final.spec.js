@@ -2,12 +2,12 @@ import {test,expect} from '@playwright/test';
 import {encryptContent} from '../../dist/final-vault.js';
 import {fixture} from '../helpers/final-fixture.mjs';
 const PASSWORD='synthetic-password-for-tests';
-const KEY='infosec-semester-final-progress-v1';
+const KEY='infosec-final-progress-v1';
 let encrypted;
 test.beforeAll(async()=>{encrypted=await encryptContent(fixture(),PASSWORD);});
 test.beforeEach(async({page})=>{
-  await page.route('**/final.enc.json',route=>route.fulfill({json:encrypted}));
-  await page.goto('/#/final');
+  await page.route('**/midterm.enc.json',route=>route.fulfill({json:encrypted}));
+  await page.goto('/?term=mid#/final');
 });
 async function unlock(page){
   await page.getByLabel('비밀번호',{exact:true}).fill(PASSWORD);
@@ -23,7 +23,7 @@ test('password gates direct routes, summary and fixed exam; leaving or locking h
   await page.getByLabel('비밀번호',{exact:true}).fill('incorrect');
   await page.getByRole('button',{name:'최종 페이지 열기',exact:true}).click();
   await expect(page.locator('#final-unlock-error')).toContainText('비밀번호가 맞지 않습니다');
-  await page.goto('/#/final/summary');await expect(page.locator('#final-password')).toBeVisible();
+  await page.goto('/?term=mid#/final/summary');await expect(page.locator('#final-password')).toBeVisible();
   await unlock(page);
   await page.getByRole('button',{name:'항목 요약 보기 →',exact:true}).click();
   await expect(page.locator('.final-topic')).toHaveCount(13);
@@ -31,7 +31,7 @@ test('password gates direct routes, summary and fixed exam; leaving or locking h
   await page.screenshot({path:`.artifacts/final-summary-${info.project.name}.png`,fullPage:true});
   await page.getByRole('button',{name:'잠그기',exact:true}).click();
   await expect(page.locator('#final-password')).toBeVisible();await expect(page.locator('.final-topic')).toHaveCount(0);
-  await unlock(page);await page.goto('/#/home');await page.goto('/#/final');await expect(page.locator('#final-password')).toBeVisible();
+  await unlock(page);await page.goto('/?term=mid#/home');await page.goto('/?term=mid#/final');await expect(page.locator('#final-password')).toBeVisible();
   expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
   expect(errors).toEqual([]);
 });

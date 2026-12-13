@@ -5,8 +5,9 @@ import {encryptContent, decryptContent} from '../dist/final-vault.js';
 import {validateContent} from '../dist/final-model.js';
 
 const source = process.argv[2];
-if (!source) throw new Error('Usage: node scripts/encrypt-final.mjs /absolute/path/outside/repository/content.json (password via stdin)');
-const file = process.argv[3] === 'mid' ? 'midterm.enc.json' : 'final.enc.json';
+if (!source) throw new Error('Usage: node scripts/encrypt-final.mjs /absolute/path/outside/repository/content.json mid (password via stdin)');
+if(process.argv[3]!=='mid')throw new Error('This script only updates the protected midterm. Pass mid after the source path.');
+const file = 'midterm.enc.json';
 const output = new URL('../dist/' + file, import.meta.url);
 const existing = await readFile(output, 'utf8').then(JSON.parse).catch(error => {
   if (error.code !== 'ENOENT') throw error;

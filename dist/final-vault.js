@@ -49,3 +49,9 @@ export async function decryptContent(envelope, password) {
 }
 export const encryptProgress = (value, key, revision) => seal(value, key, `infosec-final-progress:${revision}`);
 export const decryptProgress = (value, key, revision) => open(value, key, `infosec-final-progress:${revision}`);
+
+// Only for importing an encrypted answer saved in this browser before the public release.
+export async function restoreLegacy(record, password, revision) {
+  const key = await derive(password,decode('KAQBYkFloNSkmLzkK0AarA=='),600000);
+  return decryptProgress(record,key,revision);
+}

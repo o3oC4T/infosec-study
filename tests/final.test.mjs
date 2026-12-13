@@ -42,11 +42,26 @@ test('fixed final exam covers every topic and validates saved answers and gradin
   assert.deepEqual(createAttempt(data,0,4000000).answers,Array(21).fill(''));
   assert.equal(createAttempt(data,0).deadline,null);
 });
-test('published final payload has only encryption metadata and ciphertext',()=>{
-  const envelope=JSON.parse(readFileSync(new URL('../dist/final.enc.json',import.meta.url),'utf8'));
+test('protected midterm payload has only encryption metadata and ciphertext',()=>{
+  const envelope=JSON.parse(readFileSync(new URL('../dist/midterm.enc.json',import.meta.url),'utf8'));
   assert.deepEqual(Object.keys(envelope).sort(),['ciphertext','format','iterations','iv','salt']);
   assert.equal(envelope.format,VAULT_FORMAT);
   assert.equal(Buffer.from(envelope.salt,'base64').length,16);
   assert.equal(Buffer.from(envelope.iv,'base64').length,12);
   assert.ok(Buffer.from(envelope.ciphertext,'base64').length>16);
+});
+test('public semester review contains only the study material for all 13 topics and 21 questions',()=>{
+  const raw=readFileSync(new URL('../dist/final.json',import.meta.url),'utf8');
+  const content=validateContent(JSON.parse(raw));
+  assert.deepEqual(Object.keys(content).sort(),['questions','revision','scope','title','version']);
+  assert.equal(content.scope.length,13);
+  assert.equal(content.questions.length,21);
+  for(const item of content.scope){
+    assert.deepEqual(Object.keys(item).sort(),['id','points','title']);
+    assert.match(item.title,/^(8|9|10)장 · .+/);
+  }
+  for(const question of content.questions){
+    assert.deepEqual(Object.keys(question).sort(),['answer','id','pitfall','prompt','resource','rubric','title','topic']);
+  }
+  assert.doesNotMatch(raw,/후기|필기|교수|회상|불확실성|자료\s*·\s*기록|대화내용|비밀번호|\.(?:pdf|zip|txt)\b/i);
 });

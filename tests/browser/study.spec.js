@@ -3,8 +3,8 @@ const KEY='infosec-study-v1';
 test.beforeEach(async({page})=>{await page.goto('/?term=mid');});
 test('all routes, lesson search, progress, responsive layout and no runtime errors',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await expect(page.locator('h1')).toContainText('오늘의 공부');
- await page.keyboard.press('Tab');await page.keyboard.press('Enter');await expect(page.locator('h1')).toContainText('오늘의 공부');await expect(page.locator('#main')).toBeFocused();
+ await expect(page.locator('h1')).toContainText('정보보호와 대칭키 암호');
+ await page.keyboard.press('Tab');await page.keyboard.press('Enter');await expect(page.locator('h1')).toContainText('정보보호와 대칭키 암호');await expect(page.locator('#main')).toBeFocused();
  await page.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)});
  await page.screenshot({path:`.artifacts/dashboard-${info.project.name}.png`,fullPage:true});
  await page.goto('/?term=mid#/study');await page.locator('#lesson-search').fill('역원');await expect(page.locator('.lesson-card')).not.toHaveCount(0);
