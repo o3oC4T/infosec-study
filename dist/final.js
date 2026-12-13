@@ -1,14 +1,16 @@
+import {midterm,termName} from './term.js';
 import {decryptContent, encryptProgress, decryptProgress, PROGRESS_KEY} from './final-vault.js';
-import {validateContent, validateAttempt, createAttempt, finishAttempt, scoreAttempt} from './final-model.js';
+import {validateContent, priorContent, validateAttempt, createAttempt, finishAttempt, scoreAttempt} from './final-model.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (action, label, style = 'btn', extra = '') => `<button type="button" class="${style}" data-final-action="${action}" ${extra}>${label}</button>`;
 const heading = (title, description) => `<div class="page-heading"><div><div class="eyebrow">THE FINAL CHECK</div><h1 tabindex="-1">${esc(title)}</h1><p>${esc(description)}</p></div></div>`;
 
 export function mountFinal(root, {resource, notify}) {
+  const progressKey = midterm ? PROGRESS_KEY : 'infosec-semester-final-progress-v1';
   const controller = new AbortController();
   const options = {signal: controller.signal};
-  let data = null, key = null, attempt = null, view = 'locked', disposed = false, generation = 0;
+  let current = null, data = null, key = null, attempt = null, view = 'locked', disposed = false, generation = 0;
   let queue = Promise.resolve(), pending = 0, saveError = '', restoreError = '', confirmFn = null;
   const $ = selector => root.querySelector(selector);
   const topic = id => data.scope.find(item => item.id === id);
@@ -26,7 +28,7 @@ export function mountFinal(root, {resource, notify}) {
     saveStatus();
     queue = queue.then(async () => {
       const encrypted = await encryptProgress(snapshot, currentKey, revision);
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(encrypted));
+      localStorage.setItem(progressKey, JSON.stringify(encrypted));
       saveError = '';
     }).catch(() => {
       saveError = '저장 실패 · 창을 닫기 전에 다시 저장해 주세요.';
@@ -36,7 +38,7 @@ export function mountFinal(root, {resource, notify}) {
   }
   function lock() {
     generation += 1;
-    data = key = attempt = null;
+    current = data = key = attempt = null;
     view = 'locked';
     restoreError = saveError = '';
     confirmFn = null;
@@ -55,7 +57,7 @@ export function mountFinal(root, {resource, notify}) {
       <div>${button('summary','범위 요약','btn small')}${button('exam','최종 모의고사','btn small')}${button('lock','잠그기','btn small')}</div></div>`;
   }
   function lockedView() {
-    return heading('최종 준비실', '비밀번호를 입력하면 최종 범위 요약과 모의고사가 열립니다.') +
+    return heading('최종 준비실', termName+' · 비밀번호를 입력하면 최종 범위 요약과 모의고사가 열립니다.') +
       `<section class="panel final-lock"><span class="final-lock-icon" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v4"/></svg></span><h2>마지막 점검을 시작해요.</h2>
       <p>최종 범위 요약과 고정된 21문항 한 회분을 준비했습니다.</p>
       <form id="final-unlock-form"><label for="final-password">비밀번호</label>
@@ -64,8 +66,8 @@ export function mountFinal(root, {resource, notify}) {
       <p class="small-text muted">페이지를 떠나거나 새로고침하면 다시 잠깁니다.</p></section>`;
   }
   function hubView() {
-    return heading('최종 준비실', '범위를 확인하고, 한 회분을 끝까지 풀어보세요.') +
-      `<div class="final-cards"><section class="panel final-choice"><span class="badge">${data.scope.length}개 항목</span><h2>나오는 것들 · 항목 요약</h2>
+    return heading('최종 준비실', termName+' · 범위를 확인하고 한 회분을 끝까지 풀어보세요.') +
+      `<div class="final-cards"><section class="panel final-choice"><span class="badge">${data.scope.length}개 항목</span><h2>${termName} 핵심 항목 요약</h2>
       <p>각 항목에서 설명하고 계산할 내용을 간단히 정리했습니다.</p>${button('summary','항목 요약 보기 →','btn primary')}</section>
       <section class="panel final-choice"><span class="badge green">21문항 · 1회분</span><h2>최종 모의고사</h2>
       <p>문항과 순서가 고정되어 있습니다. 제출 후 해설과 채점 기준으로 점검하세요.</p>${button('exam',hasActive()?'작성하던 모의고사 이어가기 →':attempt?'제출한 최종 모의고사 보기 →':'최종 모의고사 열기 →','btn primary')}</section></div>
@@ -117,7 +119,7 @@ export function mountFinal(root, {resource, notify}) {
   }
   function resultView() {
     return `<div id="final-score">${scoreView()}</div><div class="result-toolbar"><p>제출한 답안에 실제로 쓴 내용을 기준으로 체크하세요.</p>
-      ${button('restart','같은 21문항 다시 풀기','btn')}${button('print','답안 인쇄','btn')}</div><p data-final-save class="small-text muted" role="status"></p>
+      ${button('restart',data===current?'같은 21문항 다시 풀기':'수정된 21문항 풀기','btn')}${button('print','답안 인쇄','btn')}</div><p data-final-save class="small-text muted" role="status"></p>
       <div class="result-list">${data.questions.map((q, i) => `<article class="graded-question final-graded"><div class="question-meta"><span>문항 ${String(i+1).padStart(2,'0')}</span><span class="badge neutral">${esc(topic(q.topic).title)}</span></div>
       <h2>${esc(q.title)}</h2><p class="question-prompt">${esc(q.prompt)}</p><div class="submitted-answer"><small>나의 답안</small><p>${esc(attempt.answers[i].trim()||'작성하지 않은 답안입니다.')}</p></div>
       <div class="model-answer"><small>모범답안</small><p>${esc(q.answer)}</p></div><div class="pitfall"><b>놓치기 쉬운 부분</b> ${esc(q.pitfall)}</div>
@@ -128,7 +130,8 @@ export function mountFinal(root, {resource, notify}) {
   function render() {
     if (disposed) return;
     confirmFn = null;
-    root.innerHTML = key ? nav() + (restoreError ? `<div class="alert" role="alert">${esc(restoreError)} ${button('reset-record','저장 기록 초기화','btn small')}</div>` : '') +
+    root.innerHTML = key ? nav() +
+      (data !== current ? '<p class="alert">저장된 중간 답안은 처음 풀었던 문항으로 열립니다. 제출 후 다시 풀면 수정된 문항이 적용됩니다.</p>' : '') + (restoreError ? `<div class="alert" role="alert">${esc(restoreError)} ${button('reset-record','저장 기록 초기화','btn small')}</div>` : '') +
       ({hub:hubView, summary:summaryView, exam:examView, result:resultView}[view] || hubView)() + '<dialog id="final-dialog"></dialog>' : lockedView();
     saveStatus();
   }
@@ -173,7 +176,7 @@ export function mountFinal(root, {resource, notify}) {
       $('#final-unlock-error').textContent = '';
       try {
         if (!crypto.subtle) throw new Error('이 브라우저에서는 페이지를 열 수 없습니다. HTTPS 주소로 접속해 주세요.');
-        const response = await fetch(new URL('./final.enc.json', import.meta.url), {cache: 'no-store', signal: controller.signal});
+        const response = await fetch(new URL(midterm ? './midterm.enc.json' : './final.enc.json', import.meta.url), {cache: 'no-store', signal: controller.signal});
         if (!response.ok) throw new Error('페이지 파일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
         const envelope = await response.json();
         let unlocked;
@@ -182,13 +185,24 @@ export function mountFinal(root, {resource, notify}) {
         const content = validateContent(unlocked.data);
         await queue;
         if (disposed || epoch !== generation) return;
-        let saved = null, restoreMessage = '';
+        let saved = null, restored = content, restoreMessage = '';
         try {
-          const raw = localStorage.getItem(PROGRESS_KEY);
-          if (raw) saved = validateAttempt(await decryptProgress(JSON.parse(raw), unlocked.key, content.revision), content);
+          const raw = localStorage.getItem(progressKey);
+          if (raw) {
+            const record = JSON.parse(raw);
+            let decoded;
+            try {decoded = await decryptProgress(record, unlocked.key, content.revision);}
+            catch (error) {
+              const previous = priorContent(content);
+              if (!previous) throw error;
+              decoded = await decryptProgress(record, unlocked.key, previous.revision);
+              if (decoded) restored = previous;
+            }
+            saved = validateAttempt(decoded, restored);
+          }
         } catch {restoreMessage = '이전 최종 답안을 읽지 못했습니다. 기존 저장 기록은 유지했습니다. 새로 시작하려면 기록을 초기화해 주세요.';}
         if (disposed || epoch !== generation) return;
-        data = content; key = unlocked.key; attempt = saved; restoreError = restoreMessage;
+        current = content; data = saved ? restored : current; key = unlocked.key; attempt = saved; restoreError = restoreMessage;
         view = 'hub'; render(); tick(); $('h1')?.focus({preventScroll:true});
       } catch (error) {
         if (!disposed && epoch === generation) {$('#final-unlock-error').textContent = error.message; input.value = ''; input.focus();}
@@ -233,11 +247,11 @@ export function mountFinal(root, {resource, notify}) {
     if (action === 'confirm') {const callback = confirmFn; confirmFn = null; $('#final-dialog').close(); callback?.(); return;}
     if (action === 'reset-record') {
       ask('이전 최종 답안을 초기화할까요?', '읽을 수 없는 기존 최종 답안 기록을 삭제합니다.', '초기화하고 시작', () => {
-        try {localStorage.removeItem(PROGRESS_KEY); restoreError = ''; attempt = null; openView('exam');}
+        try {localStorage.removeItem(progressKey); restoreError = ''; attempt = null; openView('exam');}
         catch {notify('브라우저 저장소에 접근할 수 없습니다.');}
       }); return;
     }
-    if (action === 'restart') {ask('같은 시험을 다시 풀까요?', '이전 최종 답안과 자가채점 결과를 지우고 같은 21문항을 다시 풉니다.', '다시 풀기', () => {attempt = null; persist(); openView('exam');}); return;}
+    if (action === 'restart') {ask('시험을 다시 풀까요?', '이전 최종 답안과 자가채점 결과를 지우고 최신 21문항을 풉니다.', '다시 풀기', () => {data = current; attempt = null; persist(); openView('exam');}); return;}
     if (action === 'grade-all' || action === 'grade-none') {
       if (attempt?.finished === null || !attempt) return;
       const i = Number(control.dataset.index);
@@ -263,7 +277,7 @@ export function mountFinal(root, {resource, notify}) {
   return () => {
     disposed = true; generation += 1;
     controller.abort(); clearInterval(interval);
-    data = key = attempt = confirmFn = null;
+    current = data = key = attempt = confirmFn = null;
     root.replaceChildren();
   };
 }

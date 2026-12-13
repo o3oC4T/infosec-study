@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {encryptContent} from '../../dist/final-vault.js';
 import {fixture} from '../helpers/final-fixture.mjs';
 const PASSWORD='synthetic-password-for-tests';
-const KEY='infosec-final-progress-v1';
+const KEY='infosec-semester-final-progress-v1';
 let encrypted;
 test.beforeAll(async()=>{encrypted=await encryptContent(fixture(),PASSWORD);});
 test.beforeEach(async({page})=>{
@@ -81,4 +81,36 @@ test('deadline expires while locked and corrupt saved data is preserved until co
   await page.getByRole('button',{name:'최종 모의고사 열기 →',exact:true}).click();await expect(page.getByRole('button',{name:'최종 모의고사 시작',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'저장 기록 초기화',exact:true}).click();await page.getByRole('button',{name:'초기화하고 시작',exact:true}).click();
   await expect(page.getByRole('button',{name:'최종 모의고사 시작',exact:true})).toBeEnabled();
+});
+
+test('existing midterm answers retain original questions until explicit restart',async({page})=>{
+  const {decryptContent,encryptProgress}=await import('../../dist/final-vault.js');
+  const {createAttempt}=await import('../../dist/final-model.js');
+  const old=fixture();
+  const {key}=await decryptContent(encrypted,PASSWORD);
+  const attempt=createAttempt(old,0);
+  attempt.answers[0]='저장된 이전 답안';
+  const savedRecord=await encryptProgress(attempt,key,old.revision);
+  const current=fixture();
+  current.previous={revision:old.revision,changed:[old.questions[0]]};
+  current.revision='synthetic-final-v2';
+  current.questions[0].title='수정된 문항';
+  current.questions[0].rubric.push('새 기준');
+  const updated=await encryptContent(current,PASSWORD,encrypted);
+  expect(updated.salt).toBe(encrypted.salt);
+  expect(updated.iv).not.toBe(encrypted.iv);
+  await page.route('**/midterm.enc.json',route=>route.fulfill({json:updated}));
+  await page.evaluate(obj=>localStorage.setItem('infosec-final-progress-v1',JSON.stringify(obj)),savedRecord);
+  await page.goto('/?term=mid#/final');
+  await unlock(page);
+  await page.getByRole('button',{name:'작성하던 모의고사 이어가기 →',exact:true}).click();
+  await expect(page.locator('.answer-card h2')).toHaveText('테스트 문항 1');
+  await expect(page.locator('#final-answer')).toHaveValue('저장된 이전 답안');
+  await page.getByRole('button',{name:'최종 답안 제출하기',exact:true}).click();
+  await page.getByRole('button',{name:'제출하고 채점하기',exact:true}).click();
+  await expect(page.locator('.final-graded').first().locator('.criterion')).toHaveCount(2);
+  await page.getByRole('button',{name:'수정된 21문항 풀기',exact:true}).click();
+  await page.getByRole('button',{name:'다시 풀기',exact:true}).click();
+  await page.getByRole('button',{name:'최종 모의고사 시작',exact:true}).click();
+  await expect(page.locator('.answer-card h2')).toHaveText('수정된 문항');await saved(page);
 });

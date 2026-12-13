@@ -1,4 +1,6 @@
-export const lessons=[
+import {midterm} from './term.js';
+import * as semester from './semester.js';
+export const lessons=midterm ? [
   {
     "id": "goals",
     "num": "01",
@@ -355,9 +357,9 @@ export const lessons=[
       "역원을 구하기 전에 존재 조건을 확인해야 하는 이유는?"
     ]
   }
-];
+] : semester.lessons;
 
-export const blueprint={
+export const blueprint=midterm ? {
   "goals": 1,
   "classical": 2,
   "des": 3,
@@ -367,9 +369,9 @@ export const blueprint={
   "modes": 3,
   "hash": 3,
   "mac": 2
-};
+} : semester.blueprint;
 
-export const plans={
+export const plans=midterm ? {
   "3h": [
     {
       "time": "0–25분",
@@ -507,4 +509,4 @@ export const plans={
       "ids": []
     }
   ]
-};
+} : semester.plans;

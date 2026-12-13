@@ -18,6 +18,14 @@ export function validateContent(data) {
   check(data.scope.every(item => data.questions.some(q => q.topic === item.id)));
   return data;
 }
+// Reuse the original wording and rubrics only for a saved, older attempt.
+export function priorContent(data) {
+  const old = data.previous;
+  if (!old) return null;
+  check(text(old.revision) && old.revision !== data.revision && Array.isArray(old.changed));
+  const questions = data.questions.map(q => old.changed.find(prev => prev.id === q.id) ?? q);
+  return validateContent({...data, revision:old.revision, questions, previous:undefined});
+}
 export function createAttempt(data, duration = 60, now = Date.now()) {
   check([0, 30, 60, 90].includes(duration));
   return {revision: data.revision, started: now, deadline: duration ? now + duration * 60000 : null,

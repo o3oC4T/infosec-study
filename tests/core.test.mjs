@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {createCipheriv} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {bytes,hex,gfMultiply,gfPower,SBOX,shiftRows,mixColumns,aesTrace,desSbox,expandKey} from '../dist/crypto.js';
-import * as content from '../dist/content.js';
+globalThis.location={search:'?term=mid'};
+const content=await import('../dist/content.js');
 const {lessons,blueprint}=content;
-import {questions,byId,selectExam,questionScore,examScore} from '../dist/questions.js';
-import {defaults,newExam,finishExam,validateState,reviewIds} from '../dist/store.js';
+const {questions,byId,selectExam,questionScore,examScore}=await import('../dist/questions.js');
+const {defaults,newExam,finishExam,validateState,reviewIds}=await import('../dist/store.js');
 test('AES-128 independent OpenSSL vector and documented round states',()=>{
  const plain=bytes('00112233445566778899aabbccddeeff',16),key=bytes('000102030405060708090a0b0c0d0e0f',16);
  const trace=aesTrace(plain,key,10);

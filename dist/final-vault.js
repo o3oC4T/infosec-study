@@ -28,7 +28,12 @@ async function open(envelope, key, context) {
   const data = await crypto.subtle.decrypt({name: 'AES-GCM', iv, additionalData: encoder.encode(context)}, key, decode(envelope.ciphertext));
   return JSON.parse(decoder.decode(data));
 }
-export async function encryptContent(value, password) {
+export async function encryptContent(value, password, current = null) {
+  if (current) {
+    // Preserve the derivation parameters for existing encrypted attempts, never the IV.
+    const {key} = await decryptContent(current, password);
+    return {format: VAULT_FORMAT, iterations:current.iterations, salt:current.salt, ...await seal(value, key, CONTENT_CONTEXT)};
+  }
   if (typeof password !== 'string' || !password.length) throw new Error('A password is required');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iterations = 600_000;

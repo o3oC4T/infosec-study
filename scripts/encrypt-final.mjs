@@ -6,6 +6,12 @@ import {validateContent} from '../dist/final-model.js';
 
 const source = process.argv[2];
 if (!source) throw new Error('Usage: node scripts/encrypt-final.mjs /absolute/path/outside/repository/content.json (password via stdin)');
+const file = process.argv[3] === 'mid' ? 'midterm.enc.json' : 'final.enc.json';
+const output = new URL('../dist/' + file, import.meta.url);
+const existing = await readFile(output, 'utf8').then(JSON.parse).catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+  return null;
+});
 const root = await realpath(new URL('..', import.meta.url));
 const sourcePath = await realpath(resolve(source));
 const location = relative(root, sourcePath);
@@ -16,9 +22,9 @@ process.stdout.write('Ready for password on stdin. Disable terminal echo before 
 const iterator = input[Symbol.asyncIterator]();
 let password = (await iterator.next()).value;
 input.close();
-const encrypted = await encryptContent(content, password);
+const encrypted = await encryptContent(content, password, existing);
 const verified = await decryptContent(encrypted, password);
 password = '';
 if (JSON.stringify(verified.data) !== JSON.stringify(content)) throw new Error('Encryption round trip failed');
-await writeFile(new URL('../dist/final.enc.json', import.meta.url), JSON.stringify(encrypted) + '\n');
+await writeFile(output, JSON.stringify(encrypted) + '\n');
 console.log(`Encrypted and verified ${content.scope.length} topics and ${content.questions.length} questions.`);
