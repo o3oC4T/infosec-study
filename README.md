@@ -5,7 +5,7 @@
 - 사이트: https://o3oc4t.github.io/infosec-study/ (로그인 없이 접속)
 - GitHub: https://github.com/o3oC4T/infosec-study (공개 저장소)
 
-[기말 15단원 바로가기](https://o3oc4t.github.io/infosec-study/final-15/)를 열면 이전 화면이 저장된 브라우저에서도 현재 기말 범위를 확인할 수 있습니다. 기존 답안과 진도는 같은 브라우저에 유지됩니다.
+첫 화면에서 **15단원**과 **CRT 계산 · 키 전달 순서 · 위조 유형 구분**이 보이면 최신 기말 범위입니다. 13단원이 보이면 [기말 15단원 바로가기](https://o3oc4t.github.io/infosec-study//#/home)를 열어 주세요. 기존 답안과 진도는 같은 브라우저에 유지됩니다. 사이트 데이터를 삭제하면 저장한 기록도 사라집니다.
 
 ## 학습 구성
 
