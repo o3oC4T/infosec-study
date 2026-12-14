@@ -1,4 +1,4 @@
-import {plain,equation} from './formula-text.js';
+import {notation,equation} from './formula-text.js';
 
 export const lessons=[];
 function unit(chapter,id,title,tag,subtitle,steps,example,recall,summary){
@@ -6,8 +6,8 @@ function unit(chapter,id,title,tag,subtitle,steps,example,recall,summary){
  lessons.push({chapter,id,title,tag:chapter+'장 · '+tag,subtitle,steps,recall,summary,
    priority:'core',num:String(lessons.length+1).padStart(2,'0'),outcome:recall[0],
    sections:[
-     ...steps.map(([heading,formula,detail])=>section(heading,equation(formula)+'<p>'+plain(detail)+'</p>')),
-     section(tag==='계산'?'단계별 계산 예제':'사례로 확인하기',example.map(line=>'<p>'+plain(line)+'</p>').join(''))
+     ...steps.map(([heading,formula,detail])=>section(heading,equation(formula)+'<p>'+notation(detail)+'</p>')),
+     section(tag==='계산'?'단계별 계산 예제':'사례로 확인하기',example.map(line=>'<p>'+notation(line)+'</p>').join(''))
    ]});
 }
 

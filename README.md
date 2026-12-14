@@ -9,6 +9,8 @@
 
 ## 학습 구성
 
+[계산 그림 풀이](https://o3oc4t.github.io/infosec-study/final-15/#/visual)에서 예제와 최종 모의고사 숫자를 단계별로 확인합니다. [CRT](https://o3oc4t.github.io/infosec-study/final-15/#/study/crt)는 복호화와 서명을 전환할 수 있습니다. [ECC](https://o3oc4t.github.io/infosec-study/final-15/#/study/ecc)는 덧셈과 두 배를 나란히 보여 줍니다.
+
 [기말 벼락치기](https://o3oc4t.github.io/infosec-study/final-15/#/cram)는 최종 모고 21문항의 핵심을 서술 15분, 짧은 계산 20분, 긴 계산 25분 순으로 정리합니다. 질문을 누르면 풀이가 열립니다. 기억한 항목을 체크한 뒤 남은 것만 다시 볼 수 있습니다. 이 기록은 시험 답안과 따로 보관합니다.
 
 첫 화면에 기말 8–10장의 단원 목록과 전체 공식표, 5문제 풀기, 최종 준비실 바로가기가 있습니다. 단원 이름을 누르면 개념 설명이 열립니다. 각 단원 옆에서 공식 연습과 문제 풀이를 바로 시작할 수 있습니다. 상단의 중간·기말 버튼으로 시험 범위를 바꿉니다.

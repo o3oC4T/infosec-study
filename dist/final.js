@@ -1,4 +1,4 @@
-import {equation} from './formula-text.js';
+import {equation,notation} from './formula-text.js';
 import {midterm,termName,previous,current as latest,hasEarlierAnswers,legacyFinal,encryptedFinal} from './term.js';
 import {decryptContent, restoreLegacy, encryptProgress, decryptProgress, PROGRESS_KEY} from './final-vault.js';
 import {validateContent, priorContent, validateAttempt, createAttempt, finishAttempt, scoreAttempt} from './final-model.js';
@@ -170,7 +170,7 @@ export function mountFinal(root, {resource, notify, route}) {
     const i = attempt.index, q = data.questions[i];
     return `<div class="exam-top"><div><div class="eyebrow">FINAL EXAM · 01</div><h1 tabindex="-1">${esc(data.title)}</h1></div><div class="timer"><b id="final-timer">${timeLeft()}</b></div></div>
       <div class="exam-layout"><section class="answer-card"><div class="question-meta"><span>문항 ${String(i+1).padStart(2,'0')} / 21</span><span class="badge neutral">${esc(topic(q.topic).title)}</span></div>
-      <h2>${esc(q.title)}</h2><p class="question-prompt">${esc(q.prompt)}</p>${resource(q.resource)}
+      <h2>${esc(q.title)}</h2><p class="question-prompt">${notation(q.prompt)}</p>${resource(q.resource)}
       <label class="answer-label" for="final-answer">나의 답안 <small>정의, 계산 과정, 이유를 함께 적으세요.</small></label>
       <textarea id="final-answer" maxlength="12000" rows="12" placeholder="여기에 답안을 작성하세요.">${esc(attempt.answers[i])}</textarea>
       <div class="answer-status"><span id="final-answer-count">${attempt.answers[i].length}자</span><span data-final-save role="status"></span></div>
@@ -194,8 +194,8 @@ export function mountFinal(root, {resource, notify, route}) {
     return `<div id="final-score">${scoreView()}</div><div class="result-toolbar"><p>제출한 답안에 실제로 쓴 내용을 기준으로 체크하세요.</p>
       ${button('restart',data===current?'같은 21문항 다시 풀기':'수정된 21문항 풀기','btn')}${button('print','답안 인쇄','btn')}</div><p data-final-save class="small-text muted" role="status"></p>
       <div class="result-list">${data.questions.map((q, i) => `<article class="graded-question final-graded"><div class="question-meta"><span>문항 ${String(i+1).padStart(2,'0')}</span><span class="badge neutral">${esc(topic(q.topic).title)}</span></div>
-      <h2>${esc(q.title)}</h2><p class="question-prompt">${esc(q.prompt)}</p><div class="submitted-answer"><small>나의 답안</small><p>${esc(attempt.answers[i].trim()||'작성하지 않은 답안입니다.')}</p></div>
-      <div class="model-answer"><small>모범답안</small><p>${esc(q.answer)}</p></div><div class="pitfall"><b>놓치기 쉬운 부분</b> ${esc(q.pitfall)}</div>
+      <h2>${esc(q.title)}</h2><p class="question-prompt">${notation(q.prompt)}</p><div class="submitted-answer"><small>나의 답안</small><p>${esc(attempt.answers[i].trim()||'작성하지 않은 답안입니다.')}</p></div>
+      <div class="model-answer"><small>모범답안</small><p>${notation(q.answer)}</p></div><div class="pitfall"><b>놓치기 쉬운 부분</b> ${notation(q.pitfall)}</div>
       <div class="rubric"><div class="rubric-heading"><h3>내 답안에서 충족한 기준</h3><span class="badge" id="final-grade-${i}">${gradeLabel(i)}</span></div>
       ${q.rubric.map((criterion, n) => `<label class="criterion"><input type="checkbox" data-final-grade="${n}" data-index="${i}" ${attempt.grades[i]?.[n]?'checked':''} ${!attempt.answers[i].trim()?'disabled':''}><span>${esc(criterion)}</span></label>`).join('')}
       <div class="grade-actions">${button('grade-all','모든 기준 충족','btn small',`data-index="${i}" ${!attempt.answers[i].trim()?'disabled':''}`)}${button('grade-none','충족한 기준 없음 · 0점','btn small',`data-index="${i}"`)}</div></div>${latest?`<a class="text-link" href="#/study/${q.topic}">이 단원 복습하기 →</a>`:''}</article>`).join('')}</div>`;

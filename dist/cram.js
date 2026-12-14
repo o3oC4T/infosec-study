@@ -1,3 +1,5 @@
+import {visualRoutes} from './worked.js';
+import {notation} from './formula-text.js';
 // The numbers refer to the fixed practice exam. Keep the order of that exam intact.
 export const rounds=[
  ['15분','말로 답하는 7문제','조건을 읽고 답을 두 문장으로 말해 보세요.',[
@@ -34,11 +36,12 @@ export function cramPage(){
  ${rows.map(([num,topic,name,rule,example,question,answer],i)=>`<article class="cram-card">
  <div class="cram-id">${String(group*7+i+1).padStart(2,'0')}</div>
  <div><header><h3>${name}</h3><small>최종 모고 ${num}번</small></header>
- <p class="cram-rule">${rule}</p><p>${example}</p>
- <details><summary>${question}</summary><p>${answer}</p></details>
- <div class="cram-actions"><label><input type="checkbox" data-cram-check="${num}"> 기억했어요</label><a href="#/study/${topic}">개념</a><a href="#/lab/${topic}">연습 →</a></div></div></article>`).join('')}</section>`).join('');
+ <p class="cram-rule">${notation(rule)}</p><p>${notation(example)}</p>
+ <details><summary>${notation(question)}</summary><p>${notation(answer)}</p></details>
+ <div class="cram-actions"><label><input type="checkbox" data-cram-check="${num}"> 기억했어요</label>${visualRoutes[num]?`<a href="#/study/${visualRoutes[num]}">그림 풀이</a>`:`<a href="#/study/${topic}">개념</a>`}<a href="#/lab/${topic}">연습 →</a></div></div></article>`).join('')}</section>`).join('');
  return `<div class="cram"><div class="cram-title"><h1>기말 벼락치기</h1><a class="text-link" href="#/home">단원 목록 →</a></div>
  <p>최종 모고 21문항의 핵심을 쉬운 순서로 모았어요. 질문을 누르면 풀이가 열려요.</p>
+ <a class="text-link calc-back" href="#/visual">계산 그림 풀이 전체 보기 →</a>
  <div class="cram-jump">${['서술 15분','짧은 계산 20분','긴 계산 25분'].map((x,i)=>`<button data-cram-jump="${i}">${x}</button>`).join('')}</div>
  <div class="cram-bar"><b id="cram-count" aria-live="polite"></b><button data-cram="left" aria-pressed="false">남은 것만</button><button data-cram="solutions">풀이 모두 열기</button></div>
  <div class="cram-finished" hidden>21개를 모두 확인했어요. ‘전체 보기’를 누르면 다시 볼 수 있어요.</div>

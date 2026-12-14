@@ -119,3 +119,20 @@ test('cram review covers the fixed final once, with links to the matching lesson
   assert.ok(body.every(field=>field.trim()));
  }
 });
+test('CRT diagrams reconstruct both residues and verify with the public exponent',async()=>{
+ const {solveCRT}=await import('../dist/crt.js');
+ for(const [i,result] of [84,16,32,95].entries()){
+  const {x,y,a,b,h}=solveCRT(i);
+  assert.equal(y,result);
+  assert.equal(y%11,a);assert.equal(y%13,b);
+  assert.equal(y,b+13*h);
+  assert.equal(Number(BigInt(y)**7n%143n),x);
+ }
+});
+test('worked diagrams match final practice results and render every calculation topic',async()=>{
+ const {worked}=await import('../dist/worked.js');
+ for(const lesson of lessons.filter(l=>l.tag.endsWith('계산')&&l.id!=='crt'))assert.ok(worked(lesson.id));
+ for(const [id,i,answer] of [['number',1,'192'],['number',2,'5⁴⁹ mod 72 = 5'],['prime',1,'20회와 10회'],['knapsack',1,'s = 40'],['rsa-key',1,'3 → 31 → 3'],['dh',1,'Z = 8'],['elgamal',2,'4 × 13 mod 23 = 6'],['ecc',0,'2P = (8, 1)'],['ec-elgamal',1,'P = (8, 1)'],['rsa-sign',1,'95⁷ mod 143 = 17'],['el-sign',1,'(20, 8)']]){
+  assert.ok(worked(id,i).includes(answer),id);
+ }
+});
