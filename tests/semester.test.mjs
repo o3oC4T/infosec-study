@@ -106,3 +106,16 @@ test('the final review follows the same lessons and distribution with its own 21
   assert.equal(modPow(95,7,143),17);
   assert.equal(modPow(8,20,23)*modPow(20,8,23)%23,8);
 });
+
+test('cram review covers the fixed final once, with links to the matching lessons',async()=>{
+ const {rounds}=await import('../dist/cram.js');
+ const exam=JSON.parse(readFileSync(new URL('../dist/final.json',import.meta.url)));
+ const rows=rounds.flatMap(round=>round[3]);
+ assert.deepEqual(rounds.map(r=>r[3].length),[7,7,7]);
+ assert.equal(new Set(rows.map(row=>row[0])).size,21);
+ for(const [number,topic,...body] of rows){
+  assert.equal(topic,exam.questions[number-1].topic);
+  assert.equal(body.length,5);
+  assert.ok(body.every(field=>field.trim()));
+ }
+});

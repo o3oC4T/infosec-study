@@ -360,3 +360,44 @@ main:has(.regular-setup) .page-heading{max-width:820px;margin-inline:auto}
  .sheet-examples p{font-size:9pt;margin:3px 0 0}
  .formula-row .equation{word-break:keep-all}
 }
+.cram-link{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;margin:0 0 14px;background:#e0f5ee;border:1px solid #bde6da;color:#075f4c;border-radius:12px;font-size:14px}
+.cram-link strong{font-size:17px;white-space:nowrap}
+.cram-link span{text-align:right}
+.cram{max-width:800px;margin:auto;word-break:keep-all;overflow-wrap:anywhere}
+.cram-title,.cram-card header,.cram-bar,.cram-actions,.cram-end{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cram h1{font-size:29px;letter-spacing:-1px}
+.cram>p,.cram-group>p{font-size:14px;color:#57607a;margin:6px 0 14px}
+.cram-jump{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 12px}
+.cram-jump button,.cram-bar button{border-radius:9px;border:1px solid #d9def1;padding:10px 6px;color:#353598;background:white;font-size:14px;font-weight:650}
+.cram-jump button:first-child,.cram-bar button[aria-pressed=true]{background:#e0f5ee;color:#075f4c;border-color:#bde6da}
+.cram-jump button:disabled{opacity:.5}
+.cram-bar{font-size:14px;padding:8px 0;color:#38359e;gap:6px}
+.cram-bar b,.cram-actions label{margin-right:auto}
+.cram-bar button{font-size:13px;padding:6px 10px}
+.cram-group{scroll-margin:120px;margin-top:28px}
+.cram-group h2{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.6px}
+.cram-group h2 span{font-size:13px;padding:3px 9px;border-radius:6px;background:#e9e8ff;color:#343193}
+.cram-group:first-of-type h2 span{color:#075f4c;background:#d9f3e9}
+.cram-card{background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:20px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;line-height:1.7}
+.cram [hidden]{display:none}
+.cram-id{font-variant-numeric:tabular-nums;background:#f0f0ff;color:#4744b8;border-radius:9px;text-align:center;font-size:15px;font-weight:700;line-height:32px;height:32px}
+.cram-card h3{font-size:18px;line-height:1.45;letter-spacing:-.5px}
+.cram-card small{font-size:12px;color:#626a80;white-space:nowrap}
+.cram-card p{margin:6px 0;color:#414b64;font-size:15px}
+.cram-card .cram-rule{color:#20253b;font-weight:600}
+.cram-card details{margin-top:12px;background:#f4f5fe;padding:10px 14px;border-radius:9px;font-size:14px}
+.cram-card summary{color:#343193;font-weight:650;cursor:pointer}
+.cram-card details p{color:#27305a;margin:7px 0 0}
+.cram-actions{margin-top:12px;font-size:13px;font-weight:600;color:#4744b8;gap:18px}
+.cram-actions label{display:flex;align-items:center;gap:6px;color:#53607a;cursor:pointer}
+.cram-actions input{width:18px;height:18px;accent-color:#08735a;margin:0}
+.cram-card:has(input:checked) .cram-id{background:#d9f3e9;color:#075f4c}
+.cram-end,.cram-finished{margin-top:22px}
+@media(max-width:620px){
+ .cram-link{padding:11px 12px;font-size:12px}.cram-link strong{font-size:15px}
+ .cram h1{font-size:24px}.cram-jump{gap:4px}.cram-jump button,.cram-bar button{font-size:12px;padding:8px 5px}
+ .cram-bar{font-size:12px}.cram-card{display:block;position:relative;padding:14px}
+ .cram-id{position:absolute;top:14px;left:13px;width:27px;height:27px;line-height:27px;font-size:13px}
+ .cram-card header{padding-left:35px;display:block}.cram-card h3{font-size:16px}.cram-card p{font-size:14px}
+ .cram-card details{padding:10px}.cram-group{margin-top:20px}
+}

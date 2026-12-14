@@ -95,3 +95,23 @@ test('a previous final draft stays with its own exam and the current final opens
   await page.getByRole('link',{name:'이어서 풀기'}).click();
   await expect(page.locator('#final-answer')).toHaveValue('이전 기말 답안');
 });
+test('cram review starts with quick recall and keeps checks separate from exam answers',async({page})=>{
+ await page.goto('/');
+ await page.locator('.cram-link').click();
+ await expect(page.locator('.cram-card')).toHaveCount(21);
+ await expect(page.locator('.cram-card').first()).toContainText('최종 모고 20번');
+ await page.locator('[data-cram=solutions]').click();
+ await expect(page.locator('.cram-card details[open]')).toHaveCount(21);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.locator('[data-cram-check="20"]').check();
+ await page.reload();
+ await expect(page.locator('#cram-count')).toContainText('1 / 21');
+ await page.locator('[data-cram=left]').click();
+ await expect(page.locator('.cram-card:visible')).toHaveCount(20);
+ await page.locator('[data-cram-jump="2"]').click();
+ await expect(page.locator('#round-2 h2')).toBeInViewport();
+ await page.locator('.cram-end a').click();
+ await expect(page.locator('#final-start-form')).toBeVisible();
+ await page.goto('/?term=mid#/home');
+ await expect(page.locator('.cram-link')).toHaveCount(0);
+});

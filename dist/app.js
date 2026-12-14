@@ -1,3 +1,4 @@
+import {cramPage,mountCram} from './cram.js';
 import {midterm,previous,current,hasEarlierAnswers,termName} from './term.js';
 import {lessonVisual,handleQuiz} from './practice.js';
 import {formulaLab,handleDrill} from './formula-lab.js';
@@ -53,6 +54,7 @@ function courseHome(){
     <div class="course-progress"><div><span>학습 진도</span><span><b>${completed}</b> / ${coreCount}단원</span></div>
     <progress aria-label="핵심 단원 학습 진도" max="${coreCount}" value="${completed}"></progress></div>
   </div>
+  ${current?'<a class="cram-link" href="#/cram"><strong>기말 벼락치기</strong><span>쉬운 순서로 21문제 →</span></a>':''}
   <section class="shortcuts" aria-label="바로가기">
     ${link(midterm?'lab':'lab/all',`${ico(midterm?'calc':'book',23)}<span><strong>${midterm?'계산 연습실':'전체 공식표'}</strong><small>${midterm?'AES · GF · DES':'키 생성부터 검증까지'}</small></span>${ico('chevron',17)}`,'shortcut')}
     ${quick}
@@ -146,19 +148,20 @@ function notFound(){return `<div class="empty panel"><h1>페이지를 찾을 수
 function render(){
  finalCleanup?.();finalCleanup=null;
  let [page,id]=path();page||='home';
- const labels={home:'단원 공부',study:'단원 공부',lab:midterm?'계산 연습실':'공식 연습실',exam:'모의고사',result:'모의고사 결과',review:'오답 노트',final:'최종 준비실'};
+ const labels={cram:'기말 벼락치기',home:'단원 공부',study:'단원 공부',lab:midterm?'계산 연습실':'공식 연습실',exam:'모의고사',result:'모의고사 결과',review:'오답 노트',final:'최종 준비실'};
  if(current&&['study','lab'].includes(page)&&['dsa','ecdsa','schnorr'].includes(id)){
    location.replace('?term=previous#/'+page+'/'+id);
    return;
  }
  if(midterm&&page==='lab'&&['aes','gf','des'].includes(id))labTab=id;
  renderHeader();document.title=`${labels[page]||'시험 준비실'} · 정보보호개론`;
- $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({home:courseHome,study:()=>study(id),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
+ $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({cram:current?cramPage:notFound,home:courseHome,study:()=>study(id),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
  if(previous){
    $('#main').insertAdjacentHTML('afterbegin','<div class="archive-notice">이전 기말 범위입니다. <a class="text-link" href="?term=end#/home">현재 기말로 돌아가기 →</a></div>');
  }else if(hasEarlierAnswers() && page==='exam'){
    $('#main').insertAdjacentHTML('beforeend','<p class="spaced"><a class="text-link" href="?term=previous#/exam">이전 기말 시험 기록과 답안 →</a></p>');
  }
+ if(current&&page==='cram')mountCram($('.cram'));
  if(page==='final')finalCleanup=mountFinal($('#final-root'),{resource,notify:toast,route:id});
 }
 function confirmAction(title,body,label,action){const d=$('#confirm-dialog');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="dialog-actions"><button class="btn" id="dialog-cancel">취소</button><button class="btn primary" id="dialog-ok">${esc(label)}</button></div>`;$('#dialog-cancel').onclick=()=>d.close();$('#dialog-ok').onclick=()=>{d.close();action();};d.showModal();$('#dialog-cancel').focus();}
