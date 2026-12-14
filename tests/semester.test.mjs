@@ -136,3 +136,16 @@ test('worked diagrams match final practice results and render every calculation 
   assert.ok(worked(id,i).includes(answer),id);
  }
 });
+
+test('every written final prompt has a short guide in the cram view',async()=>{
+ const {guides}=await import('../dist/quick-steps.js');
+ const {questions}=JSON.parse(readFileSync(new URL('../dist/final.json',import.meta.url)));
+ assert.equal(Object.keys(guides).length,questions.length);
+ for(const [i,question] of questions.entries()){
+  const [title,cue,...steps]=guides[i+1];
+  assert.equal(question.id,'review-'+String(i+1).padStart(2,'0'));
+  assert.ok(title&&cue);
+  assert.equal(steps.length,2);
+  for(const step of steps)assert.ok(step.length>=2&&step.every(s=>s.trim()));
+ }
+});

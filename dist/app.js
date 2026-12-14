@@ -1,7 +1,8 @@
 import {worked,changeExample,visualIndex} from './worked.js';
 import {crtLesson,switchCRT} from './crt.js';
 import {notation} from './formula-text.js';
-import {cramPage,mountCram} from './cram.js';
+import {cramPage,mountCram,rounds} from './cram.js';
+import {quickHeader,mountQuick} from './focus.js';
 import {midterm,previous,current,hasEarlierAnswers,termName} from './term.js';
 import {lessonVisual,handleQuiz} from './practice.js';
 import {formulaLab,handleDrill} from './formula-lab.js';
@@ -15,7 +16,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const lesson=id=>lessons.find(l=>l.id===id);
 const ico=(name,size=20)=>{const paths={book:'M12 5c-4-3-8-1-9 0v15c3-2 6-2 9 0 3-2 6-2 9 0V5c-3-2-6-2-9 0z M12 5v15',calc:'M5 2h14v20H5z M8 6h8 M8 11h1 M15 11h1 M8 15h1 M15 15h1 M8 19h1 M15 19h1',exam:'M8 3H4v19h16V3h-4 M8 2h8v4H8z M8 11h8 M8 16h5',lock:'M5 10h14v12H5z M8 10V6a4 4 0 0 1 8 0v4 M12 15v3',arrow:'M4 12h16 M14 6l6 6-6 6',check:'M5 12l4 4L19 6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v6l4 2',star:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z',search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',download:'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5',flag:'M5 22V3h14l-3 5 3 5H5',chevron:'m9 5 7 7-7 7',print:'M7 8V2h10v6 M7 17H3V8h18v9h-4 M7 14h10v8H7z'};return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.book}"/></svg>`;};
 let state=defaults(),storageError='',query='',filter='all',reviewFilter='all',labTab='aes',trace=[],step=0;
-let finalCleanup=null;
+let pageCleanup=null;
 try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)state=validateState(JSON.parse(raw));}catch{storageError='기존 저장 자료를 읽지 못했습니다. 원본 저장값은 새 기록을 저장하기 전까지 유지됩니다.';}
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageError='';$('#save-state').innerHTML='<i></i> 이 브라우저에 저장';}catch{storageError='브라우저 저장 공간을 사용할 수 없습니다. 오답 노트에서 백업을 내려받으세요.';$('#save-state').textContent='저장 실패 · 백업 필요';toast(storageError);}}
 function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),4000);}
@@ -34,6 +35,10 @@ const coreCount=lessons.filter(l=>l.priority==='core').length;
 const date=s=>new Date(s).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function renderHeader(){
  const currentRoute=path()[0]||'home';
+ if(current&&currentRoute==='cram'){
+   $('#site-header').innerHTML=quickHeader(path().join('/'));
+   return;
+ }
  const nav=[['home','단원 공부'],['lab',midterm?'계산 연습':'공식 연습'],['exam','모의고사'],['review','오답 노트'],['final',midterm?'최종 페이지':'최종 준비실']];
  const selected=({study:'home',result:'exam'})[currentRoute]||currentRoute;
  const reviewCount=reviewIds(state).length;
@@ -166,8 +171,9 @@ function historyPanel(){return `<section class="panel spaced"><div class="sectio
 function backupPanel(){return `<section class="panel spaced"><h2>학습 기록 보관하기</h2>${current?'<p><a class="text-link" href="?term=previous#/review">이전 기말 오답과 백업 열기 →</a></p>':''}<p>${termName} 학습 진도, 답안, 자가채점, 북마크와 메모는 이 브라우저의 저장소에만 남습니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에 백업하세요.</p><div class="backup-actions">${btn('export',ico('download',17)+' 백업 내려받기','btn primary')}<label class="btn import-label">백업 가져오기<input type="file" id="import-file" accept=".json,application/json"></label>${btn('reset','학습 기록 초기화','btn danger')}</div><p class="small-text muted">가져오기는 현재 기록을 백업 내용으로 바꿉니다. 파일 검증 후 교체 여부를 확인합니다.</p></section>`;}
 function notFound(){return `<div class="empty panel"><h1>페이지를 찾을 수 없어요.</h1>${link('home','단원 목록으로 돌아가기','btn primary')}</div>`;}
 function render(){
- finalCleanup?.();finalCleanup=null;
+ pageCleanup?.();pageCleanup=null;
  let [page,id]=path();page||='home';
+ document.body.classList.toggle('quick-page',current&&page==='cram');
  const labels={visual:'계산 그림 풀이',cram:'기말 벼락치기',home:'단원 공부',study:'단원 공부',lab:midterm?'계산 연습실':'공식 연습실',exam:'모의고사',result:'모의고사 결과',review:'오답 노트',final:'최종 준비실'};
  if(current&&['study','lab'].includes(page)&&['dsa','ecdsa','schnorr'].includes(id)){
    location.replace('?term=previous#/'+page+'/'+id);
@@ -175,14 +181,17 @@ function render(){
  }
  if(midterm&&page==='lab'&&['aes','gf','des'].includes(id))labTab=id;
  renderHeader();document.title=`${labels[page]||'시험 준비실'} · 정보보호개론`;
- $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({visual:current?visualIndex:notFound,cram:current?cramPage:notFound,home:courseHome,study:()=>study(id,path()[2]),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
+ $('#main').innerHTML=(storageError?`<div class="alert" role="alert">${esc(storageError)}</div>`:'')+({visual:current?visualIndex:notFound,cram:current?(id==='notes'?cramPage:()=>'<div class="quick-root"></div>'):notFound,home:courseHome,study:()=>study(id,path()[2]),lab:()=>midterm?lab():formulaLab(id),exam:examPage,result:()=>resultPage(id),review:reviewPage,final:()=>'<div id="final-root"></div>'}[page]||notFound)();
  if(previous){
    $('#main').insertAdjacentHTML('afterbegin','<div class="archive-notice">이전 기말 범위입니다. <a class="text-link" href="?term=end#/home">현재 기말로 돌아가기 →</a></div>');
  }else if(hasEarlierAnswers() && page==='exam'){
    $('#main').insertAdjacentHTML('beforeend','<p class="spaced"><a class="text-link" href="?term=previous#/exam">이전 기말 시험 기록과 답안 →</a></p>');
  }
- if(current&&page==='cram')mountCram($('.cram'));
- if(page==='final')finalCleanup=mountFinal($('#final-root'),{resource,notify:toast,route:id});
+ if(current&&page==='cram'){
+   if(id==='notes')mountCram($('.cram'));
+   else pageCleanup=mountQuick($('.quick-root'),rounds,id==='review');
+ }
+ if(page==='final')pageCleanup=mountFinal($('#final-root'),{resource,notify:toast,route:id});
 }
 function confirmAction(title,body,label,action){const d=$('#confirm-dialog');d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="dialog-actions"><button class="btn" id="dialog-cancel">취소</button><button class="btn primary" id="dialog-ok">${esc(label)}</button></div>`;$('#dialog-cancel').onclick=()=>d.close();$('#dialog-ok').onclick=()=>{d.close();action();};d.showModal();$('#dialog-cancel').focus();}
 function start(ids,duration,mode){const run=()=>{state.active=newExam(ids,duration,mode);save();go('exam');};if(state.active)confirmAction('진행 중인 시험을 바꿀까요?','새 시험을 시작하면 아직 제출하지 않은 현재 답안이 삭제됩니다.','새 시험 시작',run);else run();}

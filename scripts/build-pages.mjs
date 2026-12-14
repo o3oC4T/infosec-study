@@ -17,10 +17,11 @@ cpSync(source,output,{recursive:true});
 cpSync(source,join(output,assets),{recursive:true,filter:path=>path!==join(source,'index.html')});
 
 const html=readFileSync(join(source,'index.html'),'utf8');
-for(const [entry,prefix] of [['','.'],['final-15','..']]){
+for(const [entry,prefix] of [['','.'],['final-15','..'],['cram','..']]){
   const folder=join(output,entry);
   mkdirSync(folder,{recursive:true});
   const page=html.replaceAll(/(href|src)="\.\/([^"]+)"/g,`$1="${prefix}/${assets}/$2"`);
-  writeFileSync(join(folder,'index.html'),page);
+  const ready=entry==='cram'?page.replace('</head>',`  <script>if(!location.hash)location.replace("#/cram")</script>\n</head>`):page;
+  writeFileSync(join(folder,'index.html'),ready);
 }
 console.log('GitHub Pages',assets);

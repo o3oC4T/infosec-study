@@ -9,6 +9,14 @@ const heading = (title, description) => `<div class="page-heading"><div><div cla
 
 const chapterNames={8:'RSA 수학',9:'공개키 암호',10:'전자서명'};
 const legacyKey=encryptedFinal;
+export async function loadPublicFinal(signal){
+  const response = await fetch(new URL(previous?'./previous/final.json':'./final.json',import.meta.url),{signal});
+  if(!response.ok)throw new Error();
+  const content = validateContent(await response.json());
+  if(latest && content.revision!=='semester-8-10-v2')throw new Error();
+  return content;
+}
+
 export function mountFinal(root, {resource, notify, route}) {
   let legacyAvailable=false;
   const progressKey = midterm ? PROGRESS_KEY : previous ? legacyFinal : 'infosec-semester-final-progress-v3';
@@ -117,10 +125,7 @@ export function mountFinal(root, {resource, notify, route}) {
   async function loadPublic(){
     root.innerHTML='<p role="status">최종 준비실을 여는 중…</p>';
     try {
-      const response = await fetch(new URL(previous?'./previous/final.json':'./final.json',import.meta.url),{signal:controller.signal});
-      if(!response.ok)throw new Error();
-      const content = validateContent(await response.json());
-      if(latest && content.revision!=='semester-8-10-v2')throw new Error();
+      const content = await loadPublicFinal(controller.signal);
       if(disposed)return;
       data=current=content;
       try {

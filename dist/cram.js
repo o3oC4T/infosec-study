@@ -39,7 +39,7 @@ export function cramPage(){
  <p class="cram-rule">${notation(rule)}</p><p>${notation(example)}</p>
  <details><summary>${notation(question)}</summary><p>${notation(answer)}</p></details>
  <div class="cram-actions"><label><input type="checkbox" data-cram-check="${num}"> 기억했어요</label>${visualRoutes[num]?`<a href="#/study/${visualRoutes[num]}">그림 풀이</a>`:`<a href="#/study/${topic}">개념</a>`}<a href="#/lab/${topic}">연습 →</a></div></div></article>`).join('')}</section>`).join('');
- return `<div class="cram"><div class="cram-title"><h1>기말 벼락치기</h1><a class="text-link" href="#/home">단원 목록 →</a></div>
+ return `<div class="cram"><div class="cram-title"><h1>요약 노트</h1><a class="text-link" href="#/cram">문제 풀기 →</a></div>
  <p>최종 모고 21문항의 핵심을 쉬운 순서로 모았어요. 질문을 누르면 풀이가 열려요.</p>
  <a class="text-link calc-back" href="#/visual">계산 그림 풀이 전체 보기 →</a>
  <div class="cram-jump">${['서술 15분','짧은 계산 20분','긴 계산 25분'].map((x,i)=>`<button data-cram-jump="${i}">${x}</button>`).join('')}</div>
@@ -47,13 +47,13 @@ export function cramPage(){
  <div class="cram-finished" hidden>21개를 모두 확인했어요. ‘전체 보기’를 누르면 다시 볼 수 있어요.</div>
  ${cards}<div class="cram-end"><button class="btn" data-cram-jump="0">처음부터 보기 ↑</button><a class="btn primary" href="#/final">최종 모고 열기 →</a></div></div>`;
 }
-const key='infosec-cram-8-10-v1';
-const known=new Set();
+export const memoryKey='infosec-cram-8-10-v1';
 export function mountCram(root){
+ const known=new Set();
  const checks=[...root.querySelectorAll('[data-cram-check]')];
  const filter=root.querySelector('[data-cram=left]');
  const solutions=root.querySelector('[data-cram=solutions]');
- try{for(const n of JSON.parse(localStorage.getItem(key)||'[]'))known.add(n);}catch{}
+ try{for(const n of JSON.parse(localStorage.getItem(memoryKey)||'[]'))known.add(n);}catch{}
  const update=()=>{
    const only=filter.ariaPressed==='true';
    let done=0;
@@ -74,7 +74,7 @@ export function mountCram(root){
    const id=event.target.dataset.cramCheck;
    if(!id)return;
    if(event.target.checked)known.add(id);else known.delete(id);
-   try{localStorage.setItem(key,JSON.stringify([...known]));}catch{}
+   try{localStorage.setItem(memoryKey,JSON.stringify([...known]));}catch{}
    update();
  };
  filter.onclick=()=>{filter.ariaPressed=String(filter.ariaPressed!=='true');update();};
